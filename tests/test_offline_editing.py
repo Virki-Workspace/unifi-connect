@@ -1,13 +1,23 @@
 """Editing playlists and automations without Home Assistant (synthetic data only)."""
 
+import importlib.util
+import sys
 from datetime import date
+from pathlib import Path
 
 import pytest
 
-from custom_components.unifi_connect_signage.client import (
-    ConnectError, change_automation, change_slide, day_names, day_numbers, new_slide, playlist_body,
-    set_image_durations, slides_of,
-)
+# Load the client on its own, so these tests run without Home Assistant installed.
+if "unifi_connect_client" not in sys.modules:
+    _spec = importlib.util.spec_from_file_location(
+        "unifi_connect_client",
+        Path(__file__).resolve().parents[1] / "custom_components/unifi_connect_signage/client/__init__.py")
+    sys.modules["unifi_connect_client"] = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(sys.modules["unifi_connect_client"])
+_client = sys.modules["unifi_connect_client"]
+ConnectError, change_automation, change_slide = _client.ConnectError, _client.change_automation, _client.change_slide
+day_names, day_numbers, new_slide = _client.day_names, _client.day_numbers, _client.new_slide
+playlist_body, set_image_durations, slides_of = _client.playlist_body, _client.set_image_durations, _client.slides_of
 
 IMG = {"id": "m-img", "name": "a.png", "mime": "image/png", "type": {"name": "PNG"}, "state": "READY"}
 VID = {"id": "m-vid", "name": "b.mp4", "mime": "video/mp4", "type": {"name": "MP4"}, "state": "READY",
