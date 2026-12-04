@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.2
+
+### Changed
+- Editor card, Automations tab: easier to read and use. Automations are grouped into planned, recurring, started by
+  hand and past (past ones folded away), and each shows when it runs in plain words ("Weekdays · 07:30"), what it
+  shows and on how many screens. A switch turns an automation on or off straight away. Click an automation to change
+  its time, days or date and what it shows; days are buttons with shortcuts for weekdays, every day and weekend.
+  Only what you changed is sent. A search box finds automations by name, content or screen.
+
 ## 0.4.1
 
 ### Fixed
