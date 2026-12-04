@@ -86,3 +86,12 @@ def test_group_action_uses_group_id_and_schemas():
     asyncio.run(Fake("192.0.2.10", "u", "p").group_action(group, "volume", {"value": 3}))
     assert sent == {"path": "/devices/status?group=g-1", "body": {"id": "group-vol", "name": "volume", "args": {"value": 3}}}
     assert client.action_schemas([group])["volume"]["properties"]["value"]["maximum"] == 40
+
+
+def test_thumbnail_follows_screen_shape():
+    thumbs = [{"path": "/plain", "pixelSize": ""}, {"path": "/p-fit", "pixelSize": "800x1280", "screenFit": "fit"},
+              {"path": "/p-fill", "pixelSize": "800x1280", "screenFit": "fill"}]
+    landscape = {"shadow": {"rotate": "landscapePrim", "signageScreenFit": "fit"}}
+    portrait = {"shadow": {"rotate": "portraitSec", "signageScreenFit": "fill"}}
+    assert client.pick_thumbnails(thumbs, landscape)[0]["path"] == "/plain"
+    assert client.pick_thumbnails(thumbs, portrait)[0]["path"] == "/p-fill"

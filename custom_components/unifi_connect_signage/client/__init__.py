@@ -33,6 +33,8 @@ __all__ = [
     "supported_actions",
     "action_schemas",
     "content_of",
+    "pick_thumbnails",
+    "screen_is_portrait",
 ]
 __version__ = "0.2.0"
 
@@ -114,6 +116,34 @@ def action_schemas(groups: list[dict]) -> dict[str, dict]:
             if isinstance(a, dict) and a.get("name") and isinstance(a.get("args"), dict):
                 out.setdefault(a["name"], a["args"])
     return out
+
+
+def screen_is_portrait(device: dict) -> bool:
+    return str((device.get("shadow") or {}).get("rotate") or "").startswith("portrait")
+
+
+def pick_thumbnails(thumbnails: list[dict], device: dict) -> list[dict]:
+    """Thumbnails in the order that best shows what this screen displays.
+
+    Connect keeps a plain thumbnail (no ``pixelSize``, the asset's own shape) and, per screen shape it was shown on,
+    rendered ones such as ``800x1280`` with ``screenFit`` fit or fill. Prefer a rendered one that matches the
+    screen's orientation and fit; otherwise the plain one, which keeps the asset's own shape.
+    """
+    portrait = screen_is_portrait(device)
+    fit = (device.get("shadow") or {}).get("signageScreenFit")
+
+    def score(t: dict) -> tuple:
+        size = str(t.get("pixelSize") or "")
+        if "x" in size:
+            try:
+                w, h = (int(v) for v in size.split("x", 1))
+            except ValueError:
+                return (3, 0)
+            if (h > w) == portrait:
+                return (0 if t.get("screenFit") == fit else 1, 0)
+            return (4, 0)  # rendered for the other orientation: last resort
+        return (2, 0)  # the plain thumbnail
+    return sorted((t for t in thumbnails if t.get("path")), key=score)
 
 
 def content_of(device: dict) -> tuple[str | None, str | None]:
@@ -351,13 +381,11 @@ class ConnectClient:
             pl = next((p for p in (playlists if playlists is not None else await self.playlists()) if p.get("id") == cid), None)
             for item in (pl or {}).get("contents") or []:
                 asset = item.get("asset") or {}
-                thumbs = sorted(asset.get("thumbnails") or [], key=lambda t: -(t.get("size") or 0))
-                for t in thumbs:
-                    if t.get("path"):
-                        try:
-                            return await self.download(t["path"])
-                        except ConnectError:
-                            continue
+                for t in pick_thumbnails(asset.get("thumbnails") or [], device):
+                    try:
+                        return await self.download(t["path"])
+                    except ConnectError:
+                        continue
                 if asset.get("path") and (asset.get("mime") or "").startswith("image/"):
                     return await self.download(asset["path"])
         elif kind == "layout":

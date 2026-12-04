@@ -41,7 +41,7 @@ Display Cast Pro screens. Each item is marked:
 | `layouts` | `GET`; `POST`/`PUT /{id}` as multipart with a `data` part holding `{page, folderId}`; `PATCH /{id} {page: {layout: name}}`; `DELETE /{id}` | GET verified, writes seen |
 | `layouts/fonts` | `GET`, `POST` multipart `file`, `DELETE /{id}` | seen |
 | `automation` | `GET`, `POST ?force=false`, `PUT /{id}?force=`, `POST /{id}` (run now), `DELETE /{id}` | verified |
-| `download/...` | thumbnails: `GET /download/thumbnails/{id}?service=media` (paths are in `asset.thumbnails[].path`); original file: the asset `path` | verified |
+| `download/...` | thumbnails: `GET /download/thumbnails/{id}?service=media` (paths are in `asset.thumbnails[].path`; one plain thumbnail without `pixelSize` in the asset's own shape, plus one per screen shape and `screenFit` it was rendered for, e.g. `800x1280` fit); original file: the asset `path` | verified |
 
 Layout elements on the canvas: `image`, `video`, `playlist`, `unsplash`, `rect`, `audio`, `overlay`,
 `text`, `datetime` (clock), `ticker`. In `GET layouts` the page sits under `metadata.page`; its name

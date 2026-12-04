@@ -143,6 +143,10 @@ with `{id, name, category, args}`, where `args` is a **JSON schema** of the argu
 duration}`, `hasAudio`, `state` (`READY` or `FAILED`), `isAvailable`, `path` (download), `m3u8Path` (video stream),
 `thumbnails[] {id, path, mime, pixelSize, screenFit, size}`, and `playlists[]`: the playlists that use it.
 
+Thumbnails: one plain thumbnail without `pixelSize` keeps the asset's own shape; the others are rendered for a
+screen shape and fit (for example `800x1280` with `screenFit: fill`). To show what a screen displays, pick the one that
+matches the screen's `rotate` and `signageScreenFit`, and fall back to the plain one.
+
 ### Playlist (`GET playlists`)
 
 `id`, `name`, `folder`, `type`, `digest`, `bgm` (background music or `null`), and `contents[]` with `{id, duration,

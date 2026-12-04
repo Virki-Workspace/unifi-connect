@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4
+
+### Fixed
+- The content image follows the screen: a landscape screen shows the landscape picture and a portrait screen the
+  portrait one, in the screen's own fit (Connect keeps several thumbnails per slide; the largest was used before).
+
 ## 0.2.3
 
 ### Fixed

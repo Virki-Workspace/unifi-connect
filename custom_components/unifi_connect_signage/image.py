@@ -34,7 +34,8 @@ class ContentImage(ConnectEntity, ImageEntity):
 
     def _digest(self) -> tuple:
         sh = self.shadow
-        return (content_of(self.device), sh.get("playlistDigest"), sh.get("layoutDigest"))
+        return (content_of(self.device), sh.get("playlistDigest"), sh.get("layoutDigest"), sh.get("rotate"),
+                sh.get("signageScreenFit"))
 
     @callback
     def _handle_coordinator_update(self) -> None:
