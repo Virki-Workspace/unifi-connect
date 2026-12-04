@@ -135,3 +135,21 @@ async def test_upload_needs_allowed_path(hass: HomeAssistant, tmp_path) -> None:
         with pytest.raises(HomeAssistantError, match="may not read"):
             await hass.services.async_call(DOMAIN, "upload_media", {"file": "/etc/passwd.png"}, blocking=True,
                                            return_response=True)
+
+
+async def test_new_name_found_without_waiting(hass: HomeAssistant) -> None:
+    """A playlist made or renamed a moment ago is found at once (the lookup reads the console again)."""
+    Editing.saved = []
+    entry = MockConfigEntry(domain=DOMAIN, data={"host": "192.0.2.10", "username": "u", "password": "p"})
+    entry.add_to_hass(hass)
+    with patch(f"custom_components.{DOMAIN}.ConnectClient", Editing):
+        assert await async_setup_component(hass, DOMAIN, {})
+        await hass.async_block_till_done()
+        LIVE_PL.append({"id": "pl-3", "name": "Brand new", "type": "PLAYLIST", "contents": [
+            {"id": "s7", "duration": 5, "mute": True, "transition": -1, "asset": IMG}]})
+        try:
+            r = await hass.services.async_call(DOMAIN, "edit_slide", {"playlist": "Brand new", "position": 1, "duration": 6},
+                                               blocking=True, return_response=True)
+            assert r["playlist"] == "Brand new" and Editing.saved[-1][1] == "pl-3"
+        finally:
+            LIVE_PL.pop()

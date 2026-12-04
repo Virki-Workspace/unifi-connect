@@ -122,23 +122,26 @@ class Editor:
     def coordinators(self) -> list[ConnectCoordinator]:
         return [e.runtime_data for e in self.hass.config_entries.async_loaded_entries(DOMAIN)]
 
-    def playlist(self, want: str) -> tuple[ConnectCoordinator, dict]:
-        errors = []
-        for coord in self.coordinators():
-            try:
-                return coord, _pick(list(coord.data.playlists.values()), want, "playlist", playlist_label)
-            except HomeAssistantError as err:
-                errors.append(str(err))
+    async def _find(self, want: str, kind: str, items, label=None) -> tuple[ConnectCoordinator, dict]:
+        """Look up by name or id; if it is not known yet (just made or renamed), read the console once more."""
+        for attempt in (0, 1):
+            errors = []
+            for coord in self.coordinators():
+                try:
+                    return coord, _pick(list(items(coord).values()), want, kind, *((label,) if label else ()))
+                except HomeAssistantError as err:
+                    errors.append(str(err))
+            if attempt == 0 and errors:
+                for coord in self.coordinators():
+                    coord.refresh_content_soon()
+                    await coord.async_refresh()
         raise HomeAssistantError(errors[0] if errors else "no UniFi Connect console is set up")
 
-    def automation(self, want: str) -> tuple[ConnectCoordinator, dict]:
-        errors = []
-        for coord in self.coordinators():
-            try:
-                return coord, _pick(list(coord.data.automations.values()), want, "automation")
-            except HomeAssistantError as err:
-                errors.append(str(err))
-        raise HomeAssistantError(errors[0] if errors else "no UniFi Connect console is set up")
+    async def playlist(self, want: str) -> tuple[ConnectCoordinator, dict]:
+        return await self._find(want, "playlist", lambda c: c.data.playlists, playlist_label)
+
+    async def automation(self, want: str) -> tuple[ConnectCoordinator, dict]:
+        return await self._find(want, "automation", lambda c: c.data.automations)
 
     def first(self) -> ConnectCoordinator:
         coords = self.coordinators()
@@ -162,7 +165,8 @@ class Editor:
     @staticmethod
     async def done(coord: ConnectCoordinator) -> None:
         coord.refresh_content_soon()
-        await coord.async_request_refresh()
+        # Refresh now (not debounced), so the next action sees new and renamed items at once.
+        await coord.async_refresh()
 
     # ---------- playlists ----------
     async def save_slides(self, coord: ConnectCoordinator, playlist: dict, slides: list[dict],
@@ -176,7 +180,7 @@ class Editor:
                 "seconds": sum(int(x["duration"]) for x in slides)}
 
     async def fresh(self, want: str) -> tuple[ConnectCoordinator, dict]:
-        coord, cached = self.playlist(want)
+        coord, cached = await self.playlist(want)
         try:
             return coord, await coord.client.playlist(cached["id"])
         except ConnectError as err:
@@ -298,7 +302,7 @@ class Editor:
         return {"playlist": call.data["name"], "id": pid, "slides": len(slides), "copy_of": pl.get("name")}
 
     async def delete_playlist(self, call: ServiceCall) -> ServiceResponse:
-        coord, pl = self.playlist(call.data["playlist"])
+        coord, pl = await self.playlist(call.data["playlist"])
         used = self.users_of(coord, playlist_id=pl["id"])
         if used:
             raise HomeAssistantError(f"'{playlist_label(pl)}' is still in use: {'; '.join(used)}. Change those first.")
@@ -400,7 +404,7 @@ class Editor:
         coord = self.first()
         folder = await self.folder(coord, call.data["folder"])
         media = [(await self.media(coord, m))["id"] for m in call.data["media"]]
-        playlists = [self.playlist(p)[1]["id"] for p in call.data["playlists"]]
+        playlists = [(await self.playlist(p))[1]["id"] for p in call.data["playlists"]]
         if not media and not playlists:
             raise HomeAssistantError("give media or playlists to move")
         try:
@@ -451,7 +455,7 @@ class Editor:
     async def edit_automation(self, call: ServiceCall) -> ServiceResponse:
         from . import _content, _group, _screens_of  # noqa: PLC0415  (defined in __init__, which imports this module)
 
-        coord, cached = self.automation(call.data["automation"])
+        coord, cached = await self.automation(call.data["automation"])
         try:
             current = await coord.client.automation(cached["id"])
         except ConnectError as err:
@@ -490,7 +494,7 @@ class Editor:
         return {"automation": new.get("name"), "changed": True, "summary": describe_automation(coord, new)}
 
     async def delete_automation(self, call: ServiceCall) -> ServiceResponse:
-        coord, a = self.automation(call.data["automation"])
+        coord, a = await self.automation(call.data["automation"])
         try:
             await coord.client.delete_automation(a["id"])
         except ConnectError as err:

@@ -125,6 +125,7 @@ class UnifiConnectEditorCard extends HTMLElement {
         .muted { color: var(--secondary-text-color); font-size: 0.9em; }
         .warn { color: var(--error-color); }
         input, select { font: inherit; color: var(--primary-text-color); background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 4px; padding: 4px 6px; }
+        select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
         input[type=number] { width: 64px; }
         button.act { font: inherit; cursor: pointer; border: 1px solid var(--divider-color); background: var(--secondary-background-color); color: var(--primary-text-color); border-radius: 4px; padding: 4px 8px; }
         button.main { background: var(--primary-color); color: var(--text-primary-color, #fff); border-color: var(--primary-color); }
@@ -198,7 +199,7 @@ class UnifiConnectEditorCard extends HTMLElement {
 
   _contentOptions(current) {
     const t = this._t;
-    const items = [`<option value="">${esc(t.keep)}${current ? " (" + esc(current) + ")" : ""}</option>`, `<option value="__off">${esc(t.screenOff)}</option>`];
+    const items = [`<option value="">${esc(t.keep)}${current ? " (" + esc(current.length > 60 ? current.slice(0, 57) + "…" : current) + ")" : ""}</option>`, `<option value="__off">${esc(t.screenOff)}</option>`];
     for (const p of this._lib.playlists.filter((x) => x.named)) items.push(`<option value="${esc(p.name)}">${esc(p.name)}</option>`);
     for (const l of this._lib.layouts || []) items.push(`<option value="${esc(l)}">${esc(l)}</option>`);
     return items.join("");

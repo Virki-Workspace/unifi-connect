@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1
+
+### Fixed
+- A playlist or automation that was made or renamed a moment ago is now found at once by the next action. Before,
+  Home Assistant could hold back the refresh for a few seconds, so the new name was not known yet.
+- Editor card: long lists of content in the automation editor no longer run off the screen.
+
+Found in the first live test on a console (test folder and playlist, removed afterwards).
+
 ## 0.4.0
 
 ### Added
