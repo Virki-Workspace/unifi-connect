@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.3
+
+### Changed
+- Editor card, Automations tab: the on/off switch is easier to read in every theme. It is filled green when on and
+  an outline when off, with "On" or "Off" written under it, instead of following the theme's switch colours (some
+  themes use two close greys). Placeholder text in search fields is easier to read on dark themes.
+
 ## 0.4.2
 
 ### Changed

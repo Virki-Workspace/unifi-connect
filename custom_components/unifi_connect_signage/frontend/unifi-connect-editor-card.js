@@ -162,13 +162,18 @@ class UnifiConnectEditorCard extends HTMLElement {
         .badge { display: inline-block; font-size: 0.8em; padding: 1px 8px; border-radius: 10px; background: var(--secondary-background-color); color: var(--secondary-text-color); margin-left: 6px; vertical-align: middle; font-weight: 400; }
         .chev { color: var(--secondary-text-color); font-size: 1.6em; line-height: 1; transition: transform .15s; }
         .open .chev { transform: rotate(90deg); }
-        .switch { position: relative; width: 38px; height: 22px; flex: none; }
+        .sw { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 44px; }
+        .sw small { font-size: 0.75em; font-weight: 600; color: var(--secondary-text-color); }
+        .sw.on small { color: var(--primary-text-color); }
+        input::placeholder { color: var(--secondary-text-color); opacity: 1; }
+        .switch { position: relative; width: 40px; height: 22px; flex: none; }
         .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
-        .switch span { position: absolute; inset: 0; background: var(--disabled-text-color, #bbb); border-radius: 11px; transition: background .15s; cursor: pointer; }
-        .switch span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
-        .switch input:checked + span { background: var(--primary-color); }
-        .switch input:checked + span::after { left: 19px; }
-        .editor { padding: 4px 16px 14px 62px; display: grid; grid-template-columns: 90px 1fr; gap: 12px 12px; align-items: start; }
+        .switch span { position: absolute; inset: 0; box-sizing: border-box; border: 2px solid var(--secondary-text-color); background: transparent; border-radius: 11px; transition: background .15s, border-color .15s; cursor: pointer; }
+        .switch span::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--secondary-text-color); transition: left .15s, background .15s; }
+        .switch input:checked + span { background: var(--success-color, #43a047); border-color: var(--success-color, #43a047); }
+        .switch input:checked + span::after { left: 20px; background: #fff; }
+        .switch input:focus-visible + span { outline: 2px solid var(--primary-text-color); outline-offset: 2px; }
+        .editor { padding: 4px 16px 14px 68px; display: grid; grid-template-columns: 90px 1fr; gap: 12px 12px; align-items: start; }
         .editor > .lbl { color: var(--secondary-text-color); padding-top: 4px; }
         .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
         .chip { font-size: 0.9em; padding: 3px 10px; border-radius: 12px; background: var(--secondary-background-color); }
@@ -313,9 +318,9 @@ class UnifiConnectEditorCard extends HTMLElement {
     const open = this._aOpen === a.id;
     const kind = this._kind(a);
     const head = `<div class="head" data-a-open="${esc(a.id)}">
-        <label class="switch" title="${esc(a.enabled ? t.enabled : t.off)}" data-stop><input type="checkbox" data-a-toggle="${esc(a.id)}" ${a.enabled ? "checked" : ""}><span></span></label>
+        <div class="sw ${a.enabled ? "on" : ""}" data-stop><label class="switch" title="${esc(a.enabled ? t.enabled : t.off)}"><input type="checkbox" data-a-toggle="${esc(a.id)}" ${a.enabled ? "checked" : ""} aria-label="${esc(a.name)}"><span></span></label><small>${esc(a.enabled ? t.enabled : t.off)}</small></div>
         <div style="min-width:0">
-          <div class="title">${esc(a.name)}${a.enabled ? "" : `<span class="badge">${esc(t.off)}</span>`}</div>
+          <div class="title">${esc(a.name)}</div>
           <div class="whenline">${this._whenHtml(a)}</div>
           <div class="sub" title="${esc((a.shows || []).join("\n"))}">${this._summary(a)}</div>
         </div>
