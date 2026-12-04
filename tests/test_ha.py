@@ -15,12 +15,12 @@ import custom_components.unifi_connect_signage  # noqa: E402,F401  (load before 
 DOMAIN = "unifi_connect_signage"
 DEVICE = {
     "id": "dev-1", "name": "Lobby", "online": True, "firmwareVersion": "1.0.0", "ip": "192.0.2.20",
-    "lastBootTimestamp": 1700000000,
+    "lastBootTimestamp": 1700000000, "extraInfo": {"resolution": "1920x1080"},
     "type": {"fullName": "Display Cast Pro", "platform": "UC-Cast-Pro", "supportedActions": [
         {"id": f"id-{n}", "name": n} for n in (
             "display_on", "display_off", "play", "play_layout", "volume", "reboot", "switch",
             "start_locating", "stop_locating", "refresh_website", "enable_auto_reload", "disable_auto_reload",
-            "rotate", "cec_auto_on")]},
+            "rotate", "cec_auto_on", "load_website")]},
     "featureFlags": {"mode": {"enum": ["digitalSignage", "web"]}, "volume": {"min": 0, "max": 40}},
     "shadow": {"display": True, "mode": "digitalSignage", "subMode": "playlist", "playlistId": "pl-1",
                "volume": 10, "autoReload": False, "locating": False, "playlistDigest": "a",
@@ -91,6 +91,8 @@ async def test_setup_and_actions(hass: HomeAssistant) -> None:
         assert states["sensor.lobby_current_content"] == "Welcome"
         assert states["number.lobby_volume"] == "10"
         attrs = hass.states.get("sensor.lobby_current_content").attributes
+        assert states["sensor.lobby_screen_resolution"] == "1920x1080"
+        assert "text.lobby_website" in states
         assert attrs["slide_count"] == 2 and attrs["total_seconds"] == 30
         assert attrs["slides"][1] == {"position": 2, "name": "b.mp4", "type": "MP4", "duration": 20, "state": "FAILED"}
         assert "image.lobby_content_image" in states

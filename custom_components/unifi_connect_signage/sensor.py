@@ -18,7 +18,8 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddE
     coord = entry.runtime_data
     ents = []
     for i in screens(coord):
-        ents += [ContentSensor(coord, i), IpSensor(coord, i), FirmwareSensor(coord, i), BootSensor(coord, i)]
+        ents += [ContentSensor(coord, i), IpSensor(coord, i), FirmwareSensor(coord, i), BootSensor(coord, i),
+                 ResolutionSensor(coord, i)]
     async_add_entities(ents)
 
 
@@ -101,3 +102,21 @@ class BootSensor(ConnectEntity, SensorEntity):
             return None
         ts = ts / 1000 if ts > 10**11 else ts  # Connect may give seconds or milliseconds
         return datetime.fromtimestamp(ts, tz=timezone.utc)
+
+
+class ResolutionSensor(ConnectEntity, SensorEntity):
+    """Output resolution the player reports for the connected screen (from HDMI). Connect gives no screen make or model."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:monitor-screenshot"
+
+    def __init__(self, coordinator, device_id: str) -> None:
+        super().__init__(coordinator, device_id, "screen_resolution")
+
+    @property
+    def native_value(self) -> str | None:
+        return (self.device.get("extraInfo") or {}).get("resolution") or None
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        return {"hdmi_setting": self.shadow.get("hdmiRes"), "tv_supports_cec": self.shadow.get("isSupportCec")}

@@ -112,6 +112,9 @@
       },
       "last_boot": {
         "name": "Last boot"
+      },
+      "screen_resolution": {
+        "name": "Screen resolution"
       }
     },
     "switch": {
@@ -129,6 +132,11 @@
       },
       "cec_auto_off": {
         "name": "Turn TV off (CEC)"
+      }
+    },
+    "text": {
+      "website": {
+        "name": "Website"
       }
     }
   },

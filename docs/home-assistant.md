@@ -38,7 +38,8 @@ HACS and choose *Update information*.
 | Turn TV on (CEC), Turn TV off (CEC) | switches | switch the TV over HDMI-CEC together with the screen |
 | Restart, Reload website | buttons | |
 | Auto reload, Locate | switches | |
-| Firmware, Last boot, IP address | diagnostics | IP address is off by default |
+| Website | text | the page shown in web mode; setting it loads that page |
+| Firmware, Last boot, IP address, Screen resolution | diagnostics | IP address is off by default; resolution as reported over HDMI (no screen make or model) |
 
 Each screen's device page has a **Visit** link to that screen in the Connect web app on your console.
 

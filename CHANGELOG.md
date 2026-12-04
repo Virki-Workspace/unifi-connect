@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.6
+
+### Added
+- **Website** per screen: type an address to show that page (web mode).
+- **Screen resolution** (diagnostic): the output resolution the player reports over HDMI, with the HDMI setting
+  and whether the TV supports CEC. Connect does not report the make or model of the screen.
+
 ## 0.2.5
 
 ### Added

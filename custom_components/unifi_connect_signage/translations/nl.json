@@ -112,6 +112,9 @@
       },
       "last_boot": {
         "name": "Laatst opgestart"
+      },
+      "screen_resolution": {
+        "name": "Schermresolutie"
       }
     },
     "switch": {
@@ -129,6 +132,11 @@
       },
       "cec_auto_off": {
         "name": "Tv uitzetten (CEC)"
+      }
+    },
+    "text": {
+      "website": {
+        "name": "Website"
       }
     }
   },
