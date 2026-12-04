@@ -236,7 +236,7 @@
         },
         "args": {
           "name": "Argumenten",
-          "description": "Argumenten, bijvoorbeeld {\"value\": 20} voor volume."
+          "description": "Argumenten zoals bij device_action, bijvoorbeeld value 20 voor volume."
         }
       }
     },
@@ -246,7 +246,7 @@
       "fields": {
         "name": {
           "name": "Naam",
-          "description": "Naam van het evenement; de automatisering heet 'Event: <naam>'."
+          "description": "Naam van het evenement; de automatisering heet 'Event: ' gevolgd door deze naam."
         },
         "content": {
           "name": "Content",

@@ -45,7 +45,7 @@ __all__ = [
     "automation_runs",
     "event_automation",
 ]
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 _LOGGER = logging.getLogger(__name__)
 

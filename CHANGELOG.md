@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+### Fixed
+- Two action field descriptions broke the Home Assistant translation check (hassfest): no more curly braces or
+  angle brackets in them. No change in behaviour.
+
 ## 0.3.0
 
 ### Added

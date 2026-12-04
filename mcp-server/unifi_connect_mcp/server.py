@@ -48,7 +48,7 @@ from unifi_connect_client import (
     supported_actions,
 )
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 CONFIRM_TTL = 900
 MAX_FILE = 300 * 1024 * 1024

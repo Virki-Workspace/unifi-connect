@@ -236,7 +236,7 @@
         },
         "args": {
           "name": "Arguments",
-          "description": "Arguments, e.g. {\"playlistId\": \"...\"} for play or {\"value\": 20} for volume."
+          "description": "Arguments as for device_action, for example value 20 for volume, or playlistId for play."
         }
       }
     },
@@ -246,7 +246,7 @@
       "fields": {
         "name": {
           "name": "Name",
-          "description": "Name of the event; the automation is called 'Event: <name>'."
+          "description": "Name of the event; the automation is called 'Event: ' followed by this name."
         },
         "content": {
           "name": "Content",
