@@ -26,6 +26,7 @@ class ContentSensor(ConnectEntity, SensorEntity):
     """Name of the assigned playlist or layout. This is what Connect has set, not a capture of the screen."""
 
     _attr_icon = "mdi:television-play"
+    _unrecorded_attributes = frozenset({"slides"})  # can be long; keep it out of the history database
 
     def __init__(self, coordinator, device_id: str) -> None:
         super().__init__(coordinator, device_id, "current_content")
@@ -48,8 +49,19 @@ class ContentSensor(ConnectEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict:
         kind, cid = content_of(self.device)
-        return {"kind": kind, "content_id": cid, "mode": self.shadow.get("mode"), "orientation": self.shadow.get("rotate"),
-                "screen_fit": self.shadow.get("signageScreenFit")}
+        attrs = {"kind": kind, "content_id": cid, "mode": self.shadow.get("mode"), "orientation": self.shadow.get("rotate"),
+                 "screen_fit": self.shadow.get("signageScreenFit")}
+        if kind == "playlist":
+            pl = self.coordinator.data.playlists.get(cid) or {}
+            slides = []
+            for n, item in enumerate(pl.get("contents") or [], start=1):
+                asset = item.get("asset") or {}
+                slides.append({"position": n, "name": asset.get("name") or asset.get("id"),
+                               "type": (asset.get("type") or {}).get("name") or asset.get("mime"),
+                               "duration": item.get("duration"), "state": asset.get("state")})
+            attrs.update(slides=slides, slide_count=len(slides),
+                         total_seconds=sum(int(x["duration"] or 0) for x in slides))
+        return attrs
 
 
 class IpSensor(ConnectEntity, SensorEntity):

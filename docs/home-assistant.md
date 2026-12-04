@@ -29,7 +29,7 @@ HACS and choose *Update information*.
 | Online | binary sensor | connectivity |
 | Display | switch | screen on or off |
 | Content | select | every playlist and layout; choosing one shows it now |
-| Current content | sensor | name of the assigned playlist or layout; attributes: kind, id, mode, orientation, screen fit |
+| Current content | sensor | name of the assigned playlist or layout; attributes: kind, id, mode, orientation, screen fit, and for a playlist `slides` (position, name, type, duration, state), `slide_count`, `total_seconds` |
 | Content image | image | first slide of the assigned playlist (layouts have no picture in the API) |
 | Volume | number | range from the screen |
 | Brightness | number | only on screens that offer a brightness action |

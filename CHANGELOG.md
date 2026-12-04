@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.5
+
+### Added
+- *Current content* lists the slides of the playlist as attributes: position, name, type, duration and state
+  (`READY` or `FAILED`), plus `slide_count` and `total_seconds`. A dashboard can show what comes next on a screen.
+
 ## 0.2.4
 
 ### Fixed

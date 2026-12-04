@@ -26,7 +26,7 @@ DEVICE = {
                "volume": 10, "autoReload": False, "locating": False, "playlistDigest": "a",
                "rotate": "portraitSec", "cecAutoOn": True},
 }
-PLAYLISTS = [{"id": "pl-1", "name": "Welcome", "contents": []}, {"id": "pl-2", "name": "Evening", "contents": []}]
+PLAYLISTS = [{"id": "pl-1", "name": "Welcome", "contents": [{"duration": 10, "asset": {"name": "a.png", "type": {"name": "PNG"}, "state": "READY"}}, {"duration": 20, "asset": {"name": "b.mp4", "type": {"name": "MP4"}, "state": "FAILED"}}]}, {"id": "pl-2", "name": "Evening", "contents": []}]
 GROUPS = [{"id": "g-1", "name": "All", "supportedActions": [
     {"id": "g-rot", "name": "rotate", "args": {"type": "object", "required": ["scale"], "properties": {
         "scale": {"type": "string", "enum": ["portraitPrim", "portraitSec", "landscapePrim", "landscapeSec"]}}}},
@@ -90,6 +90,9 @@ async def test_setup_and_actions(hass: HomeAssistant) -> None:
         assert states["select.lobby_content"] == "Welcome"
         assert states["sensor.lobby_current_content"] == "Welcome"
         assert states["number.lobby_volume"] == "10"
+        attrs = hass.states.get("sensor.lobby_current_content").attributes
+        assert attrs["slide_count"] == 2 and attrs["total_seconds"] == 30
+        assert attrs["slides"][1] == {"position": 2, "name": "b.mp4", "type": "MP4", "duration": 20, "state": "FAILED"}
         assert "image.lobby_content_image" in states
         assert hass.states.get("select.lobby_content").attributes["options"] == ["Evening", "Welcome", "Layout: Clock"]
 
