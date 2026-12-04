@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from homeassistant.components.select import SelectEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
@@ -13,6 +15,34 @@ from .coordinator import layout_name
 from .entity import ConnectEntity, screens
 
 LAYOUT_PREFIX = "Layout: "
+
+
+def option_key(value: str) -> str:
+    """Connect values such as 'portraitPrim' become option keys 'portrait_prim' (Home Assistant translations need lower case)."""
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", value).lower()
+
+
+class KeyedSelect:
+    """Shows Connect's values as lower-case option keys, and sends the original value back."""
+
+    def _raw_values(self) -> list[str]:
+        raise NotImplementedError
+
+    @property
+    def _keys(self) -> dict[str, str]:
+        return {option_key(v): v for v in self._raw_values()}
+
+    @property
+    def options(self) -> list[str]:
+        return list(self._keys)
+
+    def _key_of(self, raw: str | None) -> str | None:
+        return option_key(raw) if raw and raw in self._raw_values() else None
+
+    def _raw_of(self, key: str) -> str:
+        if key not in self._keys:
+            raise HomeAssistantError(f"not allowed: {key}")
+        return self._keys[key]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
@@ -81,42 +111,37 @@ class ContentSelect(ConnectEntity, SelectEntity):
             await self.run_action("play", {"playlistId": cid})
 
 
-class ModeSelect(ConnectEntity, SelectEntity):
+class ModeSelect(KeyedSelect, ConnectEntity, SelectEntity):
     _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(self, coordinator, device_id: str) -> None:
         super().__init__(coordinator, device_id, "mode")
 
-    @property
-    def options(self) -> list[str]:
+    def _raw_values(self) -> list[str]:
         # The switch action's own schema first: featureFlags also lists modes that switch does not accept.
         return self.arg_enum("switch", "mode") or list(((self.device.get("featureFlags") or {}).get("mode") or {}).get("enum") or [])
 
     @property
     def current_option(self) -> str | None:
-        return self.shadow.get("mode")
+        return self._key_of(self.shadow.get("mode"))
 
     async def async_select_option(self, option: str) -> None:
-        await self.run_action("switch", {"mode": option})
+        await self.run_action("switch", {"mode": self._raw_of(option)})
 
 
-class SettingSelect(ConnectEntity, SelectEntity):
+class SettingSelect(KeyedSelect, ConnectEntity, SelectEntity):
     _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(self, coordinator, device_id: str, key: str, action: str, arg: str, field: str) -> None:
         super().__init__(coordinator, device_id, key)
         self._action, self._arg, self._field = action, arg, field
 
-    @property
-    def options(self) -> list[str]:
+    def _raw_values(self) -> list[str]:
         return self.arg_enum(self._action, self._arg)
 
     @property
     def current_option(self) -> str | None:
-        value = self.shadow.get(self._field)
-        return value if value in self.options else None
+        return self._key_of(self.shadow.get(self._field))
 
     async def async_select_option(self, option: str) -> None:
-        if option not in self.options:
-            raise HomeAssistantError(f"not allowed: {option}")
-        await self.run_action(self._action, {self._arg: option})
+        await self.run_action(self._action, {self._arg: self._raw_of(option)})

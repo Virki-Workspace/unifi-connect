@@ -97,10 +97,10 @@ async def test_setup_and_actions(hass: HomeAssistant) -> None:
                                        {"entity_id": "select.lobby_content", "option": "Layout: Clock"}, blocking=True)
         await hass.services.async_call("number", "set_value", {"entity_id": "number.lobby_volume", "value": 20}, blocking=True)
         await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.lobby_display"}, blocking=True)
-        assert states["select.lobby_orientation"] == "portraitSec"
-        assert hass.states.get("select.lobby_mode").attributes["options"] == ["digitalSignage", "web", "youtube"]
+        assert states["select.lobby_orientation"] == "portrait_sec"
+        assert hass.states.get("select.lobby_mode").attributes["options"] == ["digital_signage", "web", "youtube"]
         await hass.services.async_call("select", "select_option",
-                                       {"entity_id": "select.lobby_orientation", "option": "landscapePrim"}, blocking=True)
+                                       {"entity_id": "select.lobby_orientation", "option": "landscape_prim"}, blocking=True)
         await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.lobby_turn_tv_on_cec"}, blocking=True)
     assert ("dev-1", "play_layout", {"layoutId": "lay-1"}) in FakeClient.actions
     assert ("dev-1", "volume", {"value": 20}) in FakeClient.actions

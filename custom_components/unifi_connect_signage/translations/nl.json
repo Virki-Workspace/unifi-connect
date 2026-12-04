@@ -71,7 +71,7 @@
       "mode": {
         "name": "Modus",
         "state": {
-          "digitalSignage": "Narrowcast",
+          "digital_signage": "Narrowcast",
           "web": "Website",
           "youtube": "YouTube"
         }
@@ -79,10 +79,10 @@
       "orientation": {
         "name": "Stand",
         "state": {
-          "portraitPrim": "Staand",
-          "portraitSec": "Staand (ondersteboven)",
-          "landscapePrim": "Liggend",
-          "landscapeSec": "Liggend (ondersteboven)"
+          "portrait_prim": "Staand",
+          "portrait_sec": "Staand (ondersteboven)",
+          "landscape_prim": "Liggend",
+          "landscape_sec": "Liggend (ondersteboven)"
         }
       },
       "screen_fit": {

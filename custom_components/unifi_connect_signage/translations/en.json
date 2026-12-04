@@ -71,7 +71,7 @@
       "mode": {
         "name": "Mode",
         "state": {
-          "digitalSignage": "Signage",
+          "digital_signage": "Signage",
           "web": "Website",
           "youtube": "YouTube"
         }
@@ -79,10 +79,10 @@
       "orientation": {
         "name": "Orientation",
         "state": {
-          "portraitPrim": "Portrait",
-          "portraitSec": "Portrait (upside down)",
-          "landscapePrim": "Landscape",
-          "landscapeSec": "Landscape (upside down)"
+          "portrait_prim": "Portrait",
+          "portrait_sec": "Portrait (upside down)",
+          "landscape_prim": "Landscape",
+          "landscape_sec": "Landscape (upside down)"
         }
       },
       "screen_fit": {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+### Fixed
+- Option names of Mode and Orientation are lower case (`digital_signage`, `portrait_prim`), as Home Assistant's
+  translations require; the check *hassfest* passes again. The values sent to Connect are unchanged.
+
 ## 0.2.0
 
 ### Added
