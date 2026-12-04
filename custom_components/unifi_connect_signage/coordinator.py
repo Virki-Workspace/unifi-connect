@@ -30,9 +30,15 @@ class ConnectData:
     info: dict[str, Any] = field(default_factory=dict)
 
 
+def is_named(playlist: dict) -> bool:
+    """Connect gives the playlists it makes by itself (type MEDIA) their own id as name."""
+    name = playlist.get("name")
+    return bool(name) and name != playlist.get("id")
+
+
 def playlist_label(playlist: dict) -> str:
     """A readable name, also for the unnamed playlists Connect makes when someone puts one image on a screen."""
-    if playlist.get("name"):
+    if is_named(playlist):
         return playlist["name"]
     contents = playlist.get("contents") or []
     first = ((contents[0] if contents else {}).get("asset") or {}).get("name")

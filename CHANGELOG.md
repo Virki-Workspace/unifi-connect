@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+### Fixed
+- Unnamed playlists are recognised: Connect gives the playlists it makes by itself (type `MEDIA`) their own id as
+  name. They are now named after their first slide and hidden as intended.
+
 ## 0.2.2
 
 From the first install on a console with 16 screens and about 400 playlists.

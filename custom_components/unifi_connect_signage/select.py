@@ -12,7 +12,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .client import content_of
 from .const import CONF_HIDE_UNNAMED
-from .coordinator import layout_name, playlist_label
+from .coordinator import is_named, layout_name, playlist_label
 from .entity import ConnectEntity, screens
 
 LAYOUT_PREFIX = "Layout: "
@@ -86,7 +86,7 @@ class ContentSelect(ConnectEntity, SelectEntity):
         current = content_of(self.device)
         if self.supports("play"):
             for pid, p in sorted(data.playlists.items(), key=lambda kv: playlist_label(kv[1]).lower()):
-                if hide_unnamed and not p.get("name") and current != ("playlist", pid):
+                if hide_unnamed and not is_named(p) and current != ("playlist", pid):
                     continue  # unnamed one-image playlists; the one this screen plays stays visible
                 label = playlist_label(p)
                 out[label if label not in out else f"{label} ({pid[:6]})"] = ("playlist", pid)

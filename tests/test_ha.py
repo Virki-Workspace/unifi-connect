@@ -143,8 +143,8 @@ async def test_unnamed_playlists_are_labelled_and_hidden(hass: HomeAssistant) ->
 
     dev = copy.deepcopy(DEVICE)
     dev["shadow"]["playlistId"] = "pl-u1"
-    unnamed = [{"id": "pl-u1", "name": "", "contents": [{"asset": {"name": "Welcome.png"}}]},
-               {"id": "pl-u2", "name": None, "contents": [{"asset": {"name": "Other.jpg"}}]}]
+    unnamed = [{"id": "pl-u1", "name": "pl-u1", "type": "MEDIA", "contents": [{"asset": {"name": "Welcome.png"}}]},
+               {"id": "pl-u2", "name": "pl-u2", "type": "MEDIA", "contents": [{"asset": {"name": "Other.jpg"}}]}]
 
     class Unnamed(FakeClient):
         async def devices(self):

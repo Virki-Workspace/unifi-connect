@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "unifi-connect-mcp"
-version = "0.2.2"
+version = "0.2.3"
 description = "Unofficial MCP server and async client for UniFi Connect digital signage. Not affiliated with Ubiquiti."
 readme = "mcp-server/README.md"
 license = "MIT"

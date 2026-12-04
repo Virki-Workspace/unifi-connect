@@ -147,7 +147,7 @@ duration}`, `hasAudio`, `state` (`READY` or `FAILED`), `isAvailable`, `path` (do
 
 `id`, `name`, `folder`, `type`, `digest`, `bgm` (background music or `null`), and `contents[]` with `{id, duration,
 mute, transition, asset: {the full media object}}`. `type` is `PLAYLIST` for a real playlist, or `MEDIA` for the
-one-slide playlist Connect makes when someone puts a single image or video on a screen. Those often have no name.
+playlist Connect makes when someone puts an image or video straight on a screen. Its `name` is its own `id`.
 
 ### Layout (`GET layouts`)
 
@@ -253,8 +253,9 @@ An automation sets screens to a state at a time:
 7. **Names are not unique and change.** Different playlists can share a name, and someone can rename one at any time.
    Keep the id; show the name. A list of names that you cached once goes stale (we saw a Home Assistant select stuck on
    "unknown" because its options were old names while the screens reported new ones).
-8. **One-slide `MEDIA` playlists appear by themselves** when someone drags a single image onto a screen in the app. They
-   often have no name; label them by their first asset.
+8. **`MEDIA` playlists appear by themselves** when someone drags an image onto a screen in the app. Their `name` is
+   their own `id`, so "has a name" is not enough: treat `name == id` as unnamed and label them by their first asset.
+   On our console 244 of 333 playlists were like this.
 9. **Lists get long.** A busy console has hundreds of playlists. Cache them and read them again only every few minutes,
    or when a screen shows an id you do not know yet.
 10. **There is no screenshot.** What you can show is the assigned playlist or layout and its first thumbnail, not what
