@@ -28,7 +28,7 @@ Display Cast Pro screens. Each item is marked:
 
 | Resource | Calls | Status |
 |---|---|---|
-| `configs/info` | `GET`: console name, Connect version (`connectBackend`, `connectFrontend`), size limits | verified |
+| `configs/info` | `GET`: console name, Connect version (`connectBackend`, `connectFrontend`), time zone, size limits. Also holds secrets (`devicePassword`, payment settings): filter it | verified |
 | `devices` | `GET ?shadow=true`: every device with its settings in `shadow` | verified |
 | `devices/{id}` | `PUT`: name and settings | seen |
 | `devices/{id}/status` | `PATCH {id, name, args}`: run an action on one screen (see below) | verified |
@@ -108,11 +108,15 @@ wav. Fonts: ttf, otf, woff, woff2. **verified** (images and mp4)
 ```json
 {"name": "...", "icon": "default", "enabled": true,
  "events": {"schedules": [{"hour": 8, "minute": 0, "dayOfWeek": "0,1,2,3,4,5,6",
-                            "notBefore": "2026-01-01", "notAfter": "2026-01-02"}]},
+                            "notBefore": "2026-01-01 00:00:00", "notAfter": "2026-01-02 23:59:59"}]},
  "actions": {"devices": [{"device": "<device id>", "options": {},
                           "shadow": {"display": true, "mode": "digitalSignage",
                                      "subMode": "playlist", "playlistId": "<id>"}}]}}
 ```
+
+Dates come back as `YYYY-MM-DD HH:MM:SS`. One-off events have no `dayOfWeek`. Which `dayOfWeek` number is Sunday
+is not verified (we assume 0, as in cron). Times are in the console's time zone. `schedules: []` means run by hand
+only. **unverified** for weekday numbering.
 
 `POST /automation/{id}` runs it straight away. A clash with another automation returns
 `AUTOMATION_CONFLICT`; `?force=true` overrides it.
@@ -131,7 +135,10 @@ wav. Fonts: ttf, otf, woff, woff2. **verified** (images and mp4)
 5. **Action argument keys changed at screen firmware 1.6.4.** See *Screen actions*.
 6. A temporary automation (create, run, delete) is a reliable way to set several screens at once
    to a known state.
-7. The Network application's API key does not work for Connect, and a full admin account is
+7. **`GET groups` does not list members, and `PUT groups/{id}/devices` replaces the whole list.** Membership is in
+   each screen's `groups[]`; build the full list from there before you add or remove one screen.
+8. **`configs/info` holds secrets** (`devicePassword`, payment settings). Filter it before you log or show it.
+9. The Network application's API key does not work for Connect, and a full admin account is
    more than you need: make a local account with rights on Connect only.
 8. The API has no screenshot. The "current content" you can show is the assigned playlist or
    layout and the first slide, not what the screen really displays.

@@ -22,3 +22,108 @@ run_automation:
       example: "Morning playlists"
       selector:
         text:
+add_to_group:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: unifi_connect_signage
+          multiple: true
+    group:
+      required: true
+      example: "Hall 1"
+      selector:
+        text:
+remove_from_group:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: unifi_connect_signage
+          multiple: true
+    group:
+      required: true
+      example: "Hall 1"
+      selector:
+        text:
+create_group:
+  fields:
+    name:
+      required: true
+      example: "Ground floor"
+      selector:
+        text:
+    device_id:
+      selector:
+        device:
+          integration: unifi_connect_signage
+          multiple: true
+group_action:
+  fields:
+    group:
+      required: true
+      example: "Hall 1"
+      selector:
+        text:
+    action:
+      required: true
+      example: display_off
+      selector:
+        text:
+    args:
+      example: '{"value": 20}'
+      selector:
+        object:
+schedule_content:
+  fields:
+    name:
+      required: true
+      example: "Open day"
+      selector:
+        text:
+    content:
+      required: true
+      example: "Welcome"
+      selector:
+        text:
+    start_date:
+      required: true
+      selector:
+        date:
+    end_date:
+      selector:
+        date:
+    time:
+      required: true
+      example: "08:00:00"
+      selector:
+        time:
+    device_id:
+      selector:
+        device:
+          integration: unifi_connect_signage
+          multiple: true
+    group:
+      example: "Hall 1"
+      selector:
+        text:
+    back_to:
+      example: "Standing playlist"
+      selector:
+        text:
+get_schedule:
+  fields:
+    days:
+      default: 7
+      selector:
+        number:
+          min: 1
+          max: 60
+    device_id:
+      selector:
+        device:
+          integration: unifi_connect_signage
+          multiple: true
+get_overview:

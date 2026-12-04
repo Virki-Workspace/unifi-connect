@@ -40,12 +40,15 @@ from unifi_connect_client import (
     ConnectClient,
     ConnectError,
     action_schemas,
+    automation_runs,
     content_of,
+    members_of,
+    redact,
     rows,
     supported_actions,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 CONFIRM_TTL = 900
 MAX_FILE = 300 * 1024 * 1024
@@ -134,7 +137,7 @@ async def _do(tool: str, args: dict, confirm_token: str | None, what: Any, fn, w
 
 async def _get(path: str) -> Any:
     try:
-        return await client().get(path)
+        return redact(await client().get(path))  # configs/info and others can hold secrets
     except ConnectError as err:
         raise ToolError(str(err)) from err
 
@@ -218,9 +221,38 @@ async def connect_device_actions(device_id: str) -> dict:
     return {"device": d.get("name"), "actions": {n: schemas.get(n) for n in sorted(supported_actions(d))}}
 
 
-@mcp.tool(description="Device groups with their screens.")
+@mcp.tool(description=("Device groups with their screens. Connect does not list members on a group; they come from each "
+                       "screen's groups[]. Setting a group's screens REPLACES the whole list."))
 async def connect_groups() -> list:
-    return rows(await _get("/groups"))
+    devs = rows(await _get("/devices?shadow=true"))
+    names = {d.get("id"): d.get("name") for d in devs}
+    out = []
+    for g in rows(await _get("/groups")):
+        ids = members_of(devs, g.get("id"))
+        out.append({**g, "devices": [{"id": i, "name": names.get(i)} for i in ids]})
+    return out
+
+
+@mcp.tool(description=("Read only: the coming switches from automations (when, which automation, what each screen switches "
+                       "to), in the console's time zone, for the next 'days' days (1-60). Automations without a schedule "
+                       "only run by hand and are listed apart. NOTE: Connect's dayOfWeek numbering is assumed to be cron "
+                       "style (0 = Sunday); not verified."))
+async def connect_schedule(days: int = 7) -> dict:
+    from datetime import timedelta, timezone
+    from zoneinfo import ZoneInfo
+    info = await _get("/configs/info")
+    info = info.get("data", info) if isinstance(info, dict) else {}
+    tz = ZoneInfo(info.get("timezone") or "UTC")
+    autos = rows(await _get("/automation"))
+    devs = {d.get("id"): d.get("name") for d in rows(await _get("/devices?shadow=true"))}
+    now = datetime.now(timezone.utc)
+    runs = automation_runs(autos, now, now + timedelta(days=max(1, min(int(days), 60))), tz)
+    return {"timezone": str(tz),
+            "switches": [{"at": r["at"].isoformat(), "automation": r["name"], "automation_id": r["automation"],
+                          "screens": [{"id": x["device"], "name": devs.get(x["device"]), "shadow": x["shadow"]}
+                                      for x in r["devices"]]} for r in runs],
+            "manual_only": [a.get("name") for a in autos if not ((a.get("events") or {}).get("schedules"))],
+            "disabled": [a.get("name") for a in autos if a.get("enabled") is False]}
 
 
 @mcp.tool(description="Folders of the media library, with parent folder. The folder with type ROOT is the top folder.")
@@ -301,7 +333,8 @@ async def connect_device_update(device_id: str, fields: dict, confirm_token: str
                      lambda: client().update_device(device_id, fields))
 
 
-@mcp.tool(description="Create, rename or delete a device group, or set its screens (devices: list of device ids).")
+@mcp.tool(description=("Create, rename or delete a device group, or set its screens (devices: list of device ids). "
+                       "set_devices REPLACES the whole member list: read connect_groups first and send all screens."))
 async def connect_group(op: str, group_id: str | None = None, name: str | None = None, devices: list[str] | None = None,
                         confirm_token: str | None = None) -> dict:
     c = client()
@@ -571,7 +604,7 @@ async def connect_schedule_event(name: str, start_date: str, end_date: str, hour
         g = next((x for x in rows(await c.get("/groups")) if x.get("id") == group_id), None)
         if not g:
             raise ToolError("no group with that id")
-        targets = [d if isinstance(d, str) else d.get("id") for d in (g.get("devices") or [])]
+        targets = members_of(rows(await c.get("/devices?shadow=true")), group_id)  # groups do not list members
     else:
         targets = device_ids or []
     if not targets:
@@ -585,7 +618,7 @@ async def connect_schedule_event(name: str, start_date: str, end_date: str, hour
                   **({"subMode": "playlist", "playlistId": pid} if pid else {"subMode": "layout", "layoutId": lid})}
         return {"name": nm, "icon": "default", "enabled": True,
                 "events": {"schedules": [{"hour": int(hour), "minute": int(minute), "dayOfWeek": "0,1,2,3,4,5,6",
-                                          "notBefore": day_from, "notAfter": day_to}]},
+                                          "notBefore": f"{day_from} 00:00:00", "notAfter": f"{day_to} 23:59:59"}]},
                 "actions": {"devices": [{"device": t, "shadow": shadow, "options": {}} for t in targets]}}
 
     plan = [auto(f"Event: {name}", playlist_id, layout_id, start_date, end_date)]
@@ -624,7 +657,7 @@ async def connect_api(method: str, path: str, body: dict | list | None = None, c
             st, d, _ = await c.request("GET", path)
         except ConnectError as err:
             raise ToolError(str(err)) from err
-        return {"status": st, "result": d}
+        return {"status": st, "result": redact(d)}
     return await _do("connect_api", {"method": m, "path": path, "body": body}, confirm_token, f"{m} {path}",
                      lambda: c.change(m, path, body), "DELETE cannot be undone" if m == "DELETE" else None)
 

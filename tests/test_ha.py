@@ -16,6 +16,7 @@ DOMAIN = "unifi_connect_signage"
 DEVICE = {
     "id": "dev-1", "name": "Lobby", "online": True, "firmwareVersion": "1.0.0", "ip": "192.0.2.20",
     "lastBootTimestamp": 1700000000, "extraInfo": {"resolution": "1920x1080"},
+    "groups": [{"id": "g-1", "name": "All", "type": "LOCATION"}],
     "type": {"fullName": "Display Cast Pro", "platform": "UC-Cast-Pro", "supportedActions": [
         {"id": f"id-{n}", "name": n} for n in (
             "display_on", "display_off", "play", "play_layout", "volume", "reboot", "switch",
@@ -36,6 +37,11 @@ GROUPS = [{"id": "g-1", "name": "All", "supportedActions": [
         "mode": {"type": "string", "enum": ["digitalSignage", "web", "youtube"]}}}},
 ]}]
 LAYOUTS = [{"id": "lay-1", "metadata": {"page": {"layout": "Clock"}}}]
+AUTOMATIONS = [
+    {"id": "au-1", "name": "Morning", "enabled": True, "events": {"schedules": [{"hour": 7, "minute": 30, "dayOfWeek": "0,1,2,3,4,5,6"}]},
+     "actions": {"devices": [{"device": "dev-1", "shadow": {"display": True, "mode": "digitalSignage", "playlistId": "pl-2"}}]}},
+    {"id": "au-2", "name": "By hand", "enabled": True, "events": {"schedules": []}, "actions": {"devices": []}},
+]
 
 
 @pytest.fixture(autouse=True)
@@ -62,13 +68,19 @@ class FakeClient:
         return LAYOUTS
 
     async def automations(self):
-        return [{"id": "au-1", "name": "Morning"}]
+        return AUTOMATIONS
 
     async def groups(self):
         return GROUPS
 
     async def info(self):
-        return {"consoleName": "Test console"}
+        return {"consoleName": "Test console", "timezone": "Europe/Amsterdam"}
+
+    async def set_group_devices(self, gid, ids):
+        FakeClient.actions.append(("group", gid, list(ids)))
+
+    async def create_automation(self, a):
+        FakeClient.actions.append(("automation", a["name"], a))
 
     async def device_action(self, device, action, args=None):
         FakeClient.actions.append((device["id"], action, args))
@@ -167,3 +179,64 @@ async def test_unnamed_playlists_are_labelled_and_hidden(hass: HomeAssistant) ->
         assert st.state == "Welcome.png (one slide)"
         assert "Other.jpg (one slide)" not in st.attributes["options"]
         assert hass.states.get("sensor.lobby_current_content").state == "Welcome.png (one slide)"
+
+
+async def test_schedule_groups_and_overview(hass: HomeAssistant) -> None:
+    """Calendar, next switch, groups sensor, group membership keeps the other members, schedule and overview services."""
+    import copy
+    from datetime import timedelta
+    from homeassistant.util import dt as dt_util
+
+    other = copy.deepcopy(DEVICE)
+    other.update(id="dev-2", name="Hall", groups=[{"id": "g-1", "name": "All"}])
+
+    class Two(FakeClient):
+        async def devices(self):
+            return [DEVICE, other]
+
+    FakeClient.actions = []
+    entry = MockConfigEntry(domain=DOMAIN, data={"host": "192.0.2.10", "username": "u", "password": "p"})
+    entry.add_to_hass(hass)
+    with patch(f"custom_components.{DOMAIN}.ConnectClient", Two):
+        assert await async_setup_component(hass, DOMAIN, {})
+        await hass.async_block_till_done()
+        assert hass.states.get("sensor.lobby_groups").state == "All"
+        nxt = hass.states.get("sensor.lobby_next_switch")
+        assert nxt.attributes["switches_to"] == "Evening" and nxt.attributes["automation"] == "Morning"
+        cal = hass.states.get("calendar.lobby_schedule")
+        assert cal is not None and "Evening" in cal.attributes["message"]
+        now = dt_util.utcnow()
+        events = await hass.services.async_call("calendar", "get_events", {
+            "entity_id": "calendar.lobby_schedule", "start_date_time": now, "end_date_time": now + timedelta(days=2)},
+            blocking=True, return_response=True)
+        assert len(events["calendar.lobby_schedule"]["events"]) == 2
+
+        from homeassistant.helpers import device_registry as dr
+        reg = dr.async_get(hass)
+        lobby = next(d.id for d in dr.async_entries_for_config_entry(reg, entry.entry_id) if (DOMAIN, "dev-1") in d.identifiers)
+        # removing Lobby from 'All' must keep Hall in it (Connect replaces the whole list)
+        await hass.services.async_call(DOMAIN, "remove_from_group", {"device_id": [lobby], "group": "all"}, blocking=True)
+        assert ("group", "g-1", ["dev-2"]) in FakeClient.actions
+
+        await hass.services.async_call(DOMAIN, "schedule_content", {
+            "name": "Open day", "content": "Layout: Clock", "start_date": "2026-12-10", "time": "08:00:00",
+            "group": "All", "back_to": "Welcome"}, blocking=True)
+        made = [a for a in FakeClient.actions if a[0] == "automation"]
+        assert [m[1] for m in made] == ["Event: Open day", "Event: Open day (back)"]
+        assert made[0][2]["actions"]["devices"][0]["shadow"]["layoutId"] == "lay-1"
+        assert made[1][2]["events"]["schedules"][0]["notBefore"] == "2026-12-11 00:00:00"
+
+        sched = await hass.services.async_call(DOMAIN, "get_schedule", {"days": 2}, blocking=True, return_response=True)
+        assert sched["switches"][0]["screens"][0]["switches_to"] == "Evening"
+        assert {"manual_automations": ["By hand"]} in sched["switches"]
+        over = await hass.services.async_call(DOMAIN, "get_overview", {}, blocking=True, return_response=True)
+        assert {s["screen"] for s in over["screens"]} == {"Lobby", "Hall"}
+        assert over["groups"] == [{"group": "All", "screens": ["Lobby", "Hall"]}]
+
+
+async def test_website_preview(hass: HomeAssistant) -> None:
+    import copy
+    from custom_components.unifi_connect_signage.image import web_card
+
+    svg = web_card({"mode": "web", "currentHomePage": "https://example.org/a?b=<c>"}, False).decode()
+    assert "Website" in svg and "&lt;c&gt;" in svg and 'width="960"' in svg

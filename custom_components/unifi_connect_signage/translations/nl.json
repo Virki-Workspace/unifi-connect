@@ -115,6 +115,12 @@
       },
       "screen_resolution": {
         "name": "Schermresolutie"
+      },
+      "groups": {
+        "name": "Groepen"
+      },
+      "next_switch": {
+        "name": "Volgende wissel"
       }
     },
     "switch": {
@@ -137,6 +143,11 @@
     "text": {
       "website": {
         "name": "Website"
+      }
+    },
+    "calendar": {
+      "schedule": {
+        "name": "Planning"
       }
     }
   },
@@ -168,6 +179,122 @@
           "description": "Id of exacte naam van de automatisering."
         }
       }
+    },
+    "add_to_group": {
+      "name": "Schermen aan groep toevoegen",
+      "description": "Zet schermen in een UniFi Connect-groep. De schermen die al in de groep zitten, blijven erin.",
+      "fields": {
+        "device_id": {
+          "name": "Schermen",
+          "description": "Schermen om toe te voegen."
+        },
+        "group": {
+          "name": "Groep",
+          "description": "Naam of id van de Connect-groep, bijvoorbeeld Hall 1."
+        }
+      }
+    },
+    "remove_from_group": {
+      "name": "Schermen uit groep halen",
+      "description": "Haal schermen uit een UniFi Connect-groep. De andere schermen blijven erin.",
+      "fields": {
+        "device_id": {
+          "name": "Schermen",
+          "description": "Schermen om eruit te halen."
+        },
+        "group": {
+          "name": "Groep",
+          "description": "Naam of id van de Connect-groep."
+        }
+      }
+    },
+    "create_group": {
+      "name": "Groep maken",
+      "description": "Maak een nieuwe UniFi Connect-groep, eventueel met schermen.",
+      "fields": {
+        "name": {
+          "name": "Naam",
+          "description": "Naam van de nieuwe groep."
+        },
+        "device_id": {
+          "name": "Schermen",
+          "description": "Schermen die erin komen (mag leeg)."
+        }
+      }
+    },
+    "group_action": {
+      "name": "Groepsactie",
+      "description": "Voer één actie uit op alle schermen van een Connect-groep, bijvoorbeeld display_off, play of volume.",
+      "fields": {
+        "group": {
+          "name": "Groep",
+          "description": "Naam of id van de Connect-groep."
+        },
+        "action": {
+          "name": "Actie",
+          "description": "Naam van de actie, bijvoorbeeld display_on, display_off, play, play_layout, volume."
+        },
+        "args": {
+          "name": "Argumenten",
+          "description": "Argumenten, bijvoorbeeld {\"value\": 20} voor volume."
+        }
+      }
+    },
+    "schedule_content": {
+      "name": "Content inplannen",
+      "description": "Maak een UniFi Connect-automatisering die een playlist of layout op schermen zet op een vast tijdstip, elke dag van de begin- tot de einddatum. Schermen die dan offline zijn, missen het.",
+      "fields": {
+        "name": {
+          "name": "Naam",
+          "description": "Naam van het evenement; de automatisering heet 'Event: <naam>'."
+        },
+        "content": {
+          "name": "Content",
+          "description": "Playlist of layout zoals in de Content-lijst, bijvoorbeeld Welcome of Layout: Clock."
+        },
+        "start_date": {
+          "name": "Begindatum",
+          "description": "Eerste dag."
+        },
+        "end_date": {
+          "name": "Einddatum",
+          "description": "Laatste dag (standaard de begindatum)."
+        },
+        "time": {
+          "name": "Tijd",
+          "description": "Tijdstip waarop de schermen wisselen (tijdzone van de console)."
+        },
+        "device_id": {
+          "name": "Schermen",
+          "description": "Schermen die wisselen."
+        },
+        "group": {
+          "name": "Groep",
+          "description": "Of alle schermen van deze Connect-groep."
+        },
+        "back_to": {
+          "name": "Terug naar",
+          "description": "Optioneel: playlist of layout die de dag na de einddatum terugkomt, op hetzelfde tijdstip."
+        }
+      }
+    },
+    "get_schedule": {
+      "name": "Planning opvragen",
+      "description": "Alleen lezen. De komende wissels uit UniFi Connect-automatiseringen: wanneer, welke automatisering en waar elk scherm naar wisselt. Noemt ook de automatiseringen die alleen met de hand starten.",
+      "fields": {
+        "days": {
+          "name": "Dagen",
+          "description": "Hoeveel dagen vooruit (1-60)."
+        },
+        "device_id": {
+          "name": "Schermen",
+          "description": "Alleen deze schermen (optioneel)."
+        }
+      }
+    },
+    "get_overview": {
+      "name": "Overzicht opvragen",
+      "description": "Alleen lezen. Elk scherm met online-status, wat het nu toont, de groepen en de volgende geplande wissel; en elke groep met zijn schermen."
     }
   }
 }

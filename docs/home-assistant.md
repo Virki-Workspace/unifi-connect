@@ -29,8 +29,11 @@ HACS and choose *Update information*.
 | Online | binary sensor | connectivity |
 | Display | switch | screen on or off |
 | Content | select | every playlist and layout; choosing one shows it now |
-| Current content | sensor | name of the assigned playlist or layout; attributes: kind, id, mode, orientation, screen fit, and for a playlist `slides` (position, name, type, duration, state), `slide_count`, `total_seconds` |
-| Content image | image | first slide of the assigned playlist (layouts have no picture in the API) |
+| Current content | sensor | name of the assigned playlist or layout; attributes: kind, id, mode, orientation, screen fit, and for a playlist `slides` (position, name, type, duration, state, `thumb` and `url`: links that open the slide's picture and the image or clip itself), `slide_count`, `total_seconds` |
+| Content image | image | first slide of the assigned playlist; for a screen in web or YouTube mode a card with the address (layouts have no picture in the API) |
+| Schedule | calendar | when Connect automations switch this screen, and to what (see below) |
+| Next switch | sensor | time of the next scheduled switch; attributes: automation, `switches_to` |
+| Groups | sensor | the Connect groups the screen is in; attribute `groups` with id and name |
 | Volume | number | range from the screen |
 | Brightness | number | only on screens that offer a brightness action |
 | Mode | select | signage, web, YouTube, as the screen accepts |
@@ -60,6 +63,63 @@ screen. A screen that is offline or has its display off can show something else.
 
 - `unifi_connect_signage.run_automation`: start a Connect automation now, by id or exact name. Useful to
   catch up screens that were offline at the scheduled time.
+- `unifi_connect_signage.add_to_group` / `remove_from_group`: put screens in a Connect group or take them out, by
+  group name or id. The other screens in the group stay (Connect replaces the whole list, so the integration always
+  sends the complete list).
+- `unifi_connect_signage.create_group`: a new group, optionally with screens.
+- `unifi_connect_signage.group_action`: one action on every screen of a group, e.g. `display_off` or `volume`.
+- `unifi_connect_signage.schedule_content`: show a playlist or layout on screens (or a whole group) at a time,
+  every day from a start to an end date, optionally putting another one back the day after. It makes a Connect
+  automation named `Event: <name>`. Example:
+
+  ```yaml
+  action: unifi_connect_signage.schedule_content
+  data:
+    name: Open day
+    content: "Layout: Welcome"
+    start_date: "2026-12-10"
+    time: "08:00:00"
+    group: Hall 1
+    back_to: Standing playlist
+  ```
+
+- `unifi_connect_signage.get_schedule` (read only, returns data): the coming switches, per screen in words, and
+  the automations that only run by hand.
+- `unifi_connect_signage.get_overview` (read only, returns data): every screen with online state, what it shows,
+  its groups and its next switch, and every group with its screens.
+
+## Schedule
+
+Connect automations are **switch moments**: at 08:00 a screen changes to a playlist and keeps it until the next
+switch. The Schedule calendar shows each switch as a short event (15 minutes) named after what the screen switches
+to, with the automation in brackets. Disabled automations and automations without a schedule are not shown.
+Times are in the console's time zone.
+
+Days of the week: Connect stores them as numbers. We assume 0 is Sunday (as in cron). Every automation we have seen
+uses all seven days, so this is **not verified**; check a weekday-only automation against the Connect app.
+
+## Slides you can open
+
+The slide list of *Current content* has two links per slide: `thumb` (a small picture) and `url` (the image or
+video clip itself). Home Assistant passes the file through from the console, so it opens without logging in to the
+console. The links are signed and stay valid for a day; they are renewed automatically. A markdown card can show
+them, for example as a table with a small picture per slide (see [dashboard-example.yaml](dashboard-example.yaml)).
+
+## Websites
+
+There is no screenshot of a website either. For a screen in web or YouTube mode the content image shows a card with
+the address, and the **Website** text entity holds the address so a dashboard can link to it.
+
+## For AI assistants
+
+- Home Assistant's own assistant (Assist, also with an AI model) sees the entities you expose: what each screen
+  shows, its display switch, volume, content list, schedule calendar and next switch. Expose the ones you want it to
+  use under *Settings › Voice assistants › Expose*.
+- `get_overview` and `get_schedule` return everything in one answer, in plain words. They suit AI tools that can
+  call Home Assistant actions (for example through an MCP server for Home Assistant), and scripts.
+- Every action has a name and a description of each field, in English and Dutch.
+- `device_action` and `group_action` take raw Connect arguments; for those, the MCP server in this repository is
+  the better route, because it shows each action's argument schema and asks for confirmation before any change.
 
 ## Tile overview
 

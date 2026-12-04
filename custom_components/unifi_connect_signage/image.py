@@ -13,7 +13,9 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .client import ConnectError, content_of
+from html import escape
+
+from .client import ConnectError, content_of, screen_is_portrait
 from .entity import ConnectEntity, screens
 
 _LOGGER = logging.getLogger(__name__)
@@ -35,7 +37,7 @@ class ContentImage(ConnectEntity, ImageEntity):
     def _digest(self) -> tuple:
         sh = self.shadow
         return (content_of(self.device), sh.get("playlistDigest"), sh.get("layoutDigest"), sh.get("rotate"),
-                sh.get("signageScreenFit"))
+                sh.get("signageScreenFit"), sh.get("mode"), sh.get("currentHomePage"), sh.get("currentYouTubePage"))
 
     @callback
     def _handle_coordinator_update(self) -> None:
@@ -48,6 +50,12 @@ class ContentImage(ConnectEntity, ImageEntity):
     async def async_image(self) -> bytes | None:
         if self._cache and self._cache[0] == self._key:
             return self._cache[1]
+        sh = self.shadow
+        if sh.get("mode") in ("web", "youtube"):
+            # No screenshot exists for a website; show a card with the address instead.
+            self._attr_content_type = "image/svg+xml"
+            self._cache = (self._key, web_card(sh, screen_is_portrait(self.device)))
+            return self._cache[1]
         data = self.coordinator.data
         try:
             got = await self.coordinator.client.thumbnail_for(
@@ -59,3 +67,20 @@ class ContentImage(ConnectEntity, ImageEntity):
             self._attr_content_type = got[1].split(";")[0] or "image/jpeg"
         self._cache = (self._key, got[0] if got else None)
         return self._cache[1]
+
+
+def web_card(shadow: dict, portrait: bool) -> bytes:
+    """A plain picture saying which website (or YouTube page) the screen shows, in the screen's shape."""
+    youtube = shadow.get("mode") == "youtube"
+    url = (shadow.get("currentYouTubePage") if youtube else shadow.get("currentHomePage")) or "(no address set)"
+    w, h = (540, 960) if portrait else (960, 540)
+    per = 26 if portrait else 46
+    lines = [url[i:i + per] for i in range(0, min(len(url), per * 6), per)]
+    text = "".join(f'<tspan x="{w // 2}" dy="{"0" if n == 0 else "1.3em"}">{escape(t)}</tspan>' for n, t in enumerate(lines))
+    title = "YouTube" if youtube else "Website"
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+            f'<rect width="100%" height="100%" fill="#1f2933"/>'
+            f'<text x="{w // 2}" y="{h // 2 - 60}" fill="#e4e7eb" font-family="sans-serif" font-size="44" '
+            f'text-anchor="middle">{title}</text>'
+            f'<text x="{w // 2}" y="{h // 2}" fill="#9aa5b1" font-family="monospace" font-size="22" '
+            f'text-anchor="middle">{text}</text></svg>').encode()

@@ -12,11 +12,14 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import json
 import logging
 import secrets
+import re
 import time
+from datetime import date, datetime, timedelta, tzinfo
 from pathlib import PurePosixPath
 from typing import Any
 from urllib.parse import quote, urlparse
@@ -35,8 +38,14 @@ __all__ = [
     "content_of",
     "pick_thumbnails",
     "screen_is_portrait",
+    "redact",
+    "SAFE_INFO_KEYS",
+    "members_of",
+    "schedule_runs",
+    "automation_runs",
+    "event_automation",
 ]
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -157,6 +166,107 @@ def content_of(device: dict) -> tuple[str | None, str | None]:
     if shadow.get("layoutId"):
         return "layout", shadow["layoutId"]
     return None, None
+
+
+# ---------- secrets ----------
+# configs/info also holds secrets (the password screens use to adopt, payment settings). Keep only what is needed.
+SAFE_INFO_KEYS = ("consoleName", "connectBackend", "connectFrontend", "timezone", "hardware", "ucore", "release",
+                  "assets", "media", "folder", "schedules", "groups")
+_SECRET_KEY = re.compile(r"password|secret|token|worldpay|apikey|api_key", re.I)
+
+
+def redact(value: Any) -> Any:
+    """A copy without keys that look like secrets (any depth). Use it on everything shown to people or AI."""
+    if isinstance(value, dict):
+        return {k: ("***" if _SECRET_KEY.search(str(k)) else redact(v)) for k, v in value.items()}
+    if isinstance(value, list):
+        return [redact(v) for v in value]
+    return value
+
+
+# ---------- groups ----------
+def members_of(devices: list[dict] | dict, group_id: str) -> list[str]:
+    """Screens in a group. GET groups does not list them; every device lists its own groups[].
+
+    PUT groups/{id}/devices REPLACES the member list, so always start from this full list.
+    """
+    items = devices.values() if isinstance(devices, dict) else devices
+    return [d["id"] for d in items if d.get("id") and any(
+        (g.get("id") if isinstance(g, dict) else g) == group_id for g in d.get("groups") or [])]
+
+
+# ---------- schedules ----------
+def _day(value: Any) -> date | None:
+    """notBefore / notAfter come as 'YYYY-MM-DD HH:MM:SS' (seen) or 'YYYY-MM-DD'."""
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(str(value).strip()[:10])
+    except ValueError:
+        return None
+
+
+def _days_of_week(value: Any) -> set[int] | None:
+    """Connect's dayOfWeek, e.g. '0,1,2,3,4,5,6', as Python weekdays (Monday 0).
+
+    UNVERIFIED: we assume Connect counts like cron, 0 = Sunday. All automations we have seen use all seven days.
+    """
+    if value in (None, ""):
+        return None
+    out = set()
+    for part in str(value).split(","):
+        part = part.strip()
+        if part.isdigit():
+            out.add((int(part) + 6) % 7)
+    return out
+
+
+def schedule_runs(schedule: dict, start: datetime, end: datetime, tz: tzinfo) -> list[datetime]:
+    """The moments (aware, in the console's time zone) a schedule fires between start and end.
+
+    A schedule is a switch moment: hour and minute, optional days (dayOfWeek) and an optional date range
+    (notBefore / notAfter). One-off events have no dayOfWeek and a one-day range.
+    """
+    try:
+        hour, minute = int(schedule.get("hour", 0)), int(schedule.get("minute", 0))
+    except (TypeError, ValueError):
+        return []
+    first, last = _day(schedule.get("notBefore")), _day(schedule.get("notAfter"))
+    days = _days_of_week(schedule.get("dayOfWeek"))
+    out = []
+    day = start.astimezone(tz).date() - timedelta(days=1)
+    stop = end.astimezone(tz).date()
+    while day <= stop:
+        if (first is None or day >= first) and (last is None or day <= last) and (days is None or day.weekday() in days):
+            at = datetime(day.year, day.month, day.day, hour, minute, tzinfo=tz)
+            if start <= at < end:
+                out.append(at)
+        day += timedelta(days=1)
+    return out
+
+
+def automation_runs(automations: list[dict] | dict, start: datetime, end: datetime, tz: tzinfo, *,
+                    device_id: str | None = None, include_disabled: bool = False) -> list[dict]:
+    """Every scheduled run between start and end, sorted: {at, automation, name, enabled, devices: [{device, shadow}]}.
+
+    Automations without schedules are manual only and do not appear. With device_id, only runs that touch that screen.
+    """
+    items = automations.values() if isinstance(automations, dict) else automations
+    out = []
+    for a in items:
+        if not a.get("enabled", True) and not include_disabled:
+            continue
+        targets = [x for x in ((a.get("actions") or {}).get("devices") or []) if isinstance(x, dict)]
+        if device_id:
+            targets = [x for x in targets if x.get("device") == device_id]
+            if not targets:
+                continue
+        for sch in ((a.get("events") or {}).get("schedules") or []):
+            for at in schedule_runs(sch, start, end, tz):
+                out.append({"at": at, "automation": a.get("id"), "name": a.get("name"), "enabled": a.get("enabled", True),
+                            "devices": [{"device": x.get("device"), "shadow": x.get("shadow") or {}} for x in targets]})
+    out.sort(key=lambda r: (r["at"], r["name"] or ""))
+    return out
 
 
 class ConnectClient:
@@ -308,10 +418,27 @@ class ConnectClient:
                 raise ConnectRefused(resp.status, "download")
             return await resp.read(), resp.headers.get("Content-Type", "application/octet-stream")
 
+    @contextlib.asynccontextmanager
+    async def open_file(self, path: str, headers: dict[str, str] | None = None):
+        """Stream a file (media, thumbnail) without reading it all into memory. Yields the aiohttp response."""
+        if path.startswith("/api/v2"):
+            path = path[len("/api/v2"):]
+        async with self._lock:
+            if not self._csrf or time.monotonic() - self._login_at > SESSION_MAX_AGE:
+                await self.login()
+        async with self._http().get(self.base_url + API + path, ssl=self._ssl,
+                                    timeout=aiohttp.ClientTimeout(total=None, sock_read=60),
+                                    headers={"X-Csrf-Token": self._csrf or "", **(headers or {})}) as resp:
+            if resp.status >= 400:
+                raise ConnectRefused(resp.status, "download")
+            yield resp
+
     # ---------- reading ----------
     async def info(self) -> dict:
+        """Console name, versions, time zone and limits. Secrets in configs/info are left out."""
         d = await self.get("/configs/info")
-        return d.get("data", d) if isinstance(d, dict) else {}
+        d = d.get("data", d) if isinstance(d, dict) else {}
+        return {k: d[k] for k in SAFE_INFO_KEYS if k in d}
 
     async def devices(self) -> list[dict]:
         return rows(await self.get("/devices?shadow=true"))
@@ -365,6 +492,15 @@ class ConnectClient:
         if args:
             body["args"] = args
         return await self.change("PATCH", f"/devices/status?group={quote(group['id'])}", body)
+
+    async def set_group_devices(self, group_id: str, device_ids: list[str]) -> Any:
+        """Set the FULL member list of a group (Connect replaces it). Build it with members_of() first."""
+        return await self.change("PUT", f"/groups/{quote(group_id)}/devices",
+                                 {"devices": list(dict.fromkeys(device_ids)), "zones": [], "keypads": []})
+
+    async def create_group(self, name: str) -> Any:
+        return await self.change("POST", "/groups", {"name": name, "logo": None, "classifications": ["Displays"],
+                                                     "type": "LOCATION"})
 
     async def update_device(self, device_id: str, fields: dict) -> Any:
         return await self.change("PUT", f"/devices/{device_id}", fields)
@@ -451,3 +587,35 @@ class ConnectClient:
     # ---------- automations ----------
     async def run_automation(self, automation_id: str) -> Any:
         return await self.change("POST", f"/automation/{automation_id}")
+
+    async def create_automation(self, automation: dict, force: bool = False) -> Any:
+        """Save a new automation. A clash with another one is refused (AUTOMATION_CONFLICT) unless force."""
+        return await self.change("POST", f"/automation?force={'true' if force else 'false'}", automation)
+
+    async def set_automation_enabled(self, automation: dict, enabled: bool) -> Any:
+        """PUT needs the whole automation; only 'enabled' changes."""
+        body = {k: v for k, v in automation.items() if k not in ("id", "createdAt", "updatedAt")}
+        body["enabled"] = bool(enabled)
+        return await self.change("PUT", f"/automation/{quote(automation['id'])}?force=false", body)
+
+
+def event_automation(name: str, device_ids: list[str], day_from: date, day_to: date, hour: int, minute: int, *,
+                     playlist_id: str | None = None, layout_id: str | None = None) -> dict:
+    """An automation that puts a playlist or layout on screens at hour:minute on every day from day_from to day_to.
+
+    It always sends 'display' and the content id: without 'display' Connect drops the whole shadow.
+    """
+    if bool(playlist_id) == bool(layout_id):
+        raise ConnectError("give a playlist or a layout")
+    if not (0 <= int(hour) < 24 and 0 <= int(minute) < 60):
+        raise ConnectError("hour 0-23, minute 0-59")
+    if day_to < day_from:
+        raise ConnectError("the end date is before the start date")
+    shadow = {"display": True, "mode": "digitalSignage",
+              **({"subMode": "playlist", "playlistId": playlist_id} if playlist_id else
+                 {"subMode": "layout", "layoutId": layout_id})}
+    return {"name": name, "icon": "default", "enabled": True,
+            "events": {"schedules": [{"hour": int(hour), "minute": int(minute), "dayOfWeek": "0,1,2,3,4,5,6",
+                                      "notBefore": f"{day_from.isoformat()} 00:00:00",
+                                      "notAfter": f"{day_to.isoformat()} 23:59:59"}]},
+            "actions": {"devices": [{"device": i, "shadow": shadow, "options": {}} for i in dict.fromkeys(device_ids)]}}

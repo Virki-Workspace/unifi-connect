@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .client import content_of
-from .coordinator import layout_name, playlist_label
+from .client import automation_runs, content_of
+from .coordinator import describe_shadow, layout_name, playlist_label
 from .entity import ConnectEntity, screens
 
 
@@ -19,7 +19,7 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddE
     ents = []
     for i in screens(coord):
         ents += [ContentSensor(coord, i), IpSensor(coord, i), FirmwareSensor(coord, i), BootSensor(coord, i),
-                 ResolutionSensor(coord, i)]
+                 ResolutionSensor(coord, i), GroupsSensor(coord, i), NextSwitchSensor(coord, i)]
     async_add_entities(ents)
 
 
@@ -57,9 +57,15 @@ class ContentSensor(ConnectEntity, SensorEntity):
             slides = []
             for n, item in enumerate(pl.get("contents") or [], start=1):
                 asset = item.get("asset") or {}
-                slides.append({"position": n, "name": asset.get("name") or asset.get("id"),
-                               "type": (asset.get("type") or {}).get("name") or asset.get("mime"),
-                               "duration": item.get("duration"), "state": asset.get("state")})
+                slide = {"position": n, "name": asset.get("name") or asset.get("id"),
+                         "type": (asset.get("type") or {}).get("name") or asset.get("mime"),
+                         "duration": item.get("duration"), "state": asset.get("state")}
+                signer = getattr(self.coordinator, "signer", None)
+                if signer and asset.get("id"):
+                    # links that open the image or clip through Home Assistant (signed, valid for a day)
+                    slide["thumb"] = signer.link(asset["id"], "thumb")
+                    slide["url"] = signer.link(asset["id"], "file")
+                slides.append(slide)
             attrs.update(slides=slides, slide_count=len(slides),
                          total_seconds=sum(int(x["duration"] or 0) for x in slides))
         return attrs
@@ -120,3 +126,54 @@ class ResolutionSensor(ConnectEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict:
         return {"hdmi_setting": self.shadow.get("hdmiRes"), "tv_supports_cec": self.shadow.get("isSupportCec")}
+
+
+class GroupsSensor(ConnectEntity, SensorEntity):
+    """The Connect groups this screen is in, e.g. 'Hall 1'. Change them with the add/remove group actions."""
+
+    _attr_icon = "mdi:folder-multiple-outline"
+
+    def __init__(self, coordinator, device_id: str) -> None:
+        super().__init__(coordinator, device_id, "groups")
+
+    def _groups(self) -> list[dict]:
+        return [g if isinstance(g, dict) else {"id": g} for g in self.device.get("groups") or []]
+
+    @property
+    def native_value(self) -> str:
+        names = sorted(g.get("name") or g.get("id") or "" for g in self._groups())
+        return ", ".join(names)[:255] if names else "none"
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        return {"groups": [{"id": g.get("id"), "name": g.get("name")} for g in self._groups()]}
+
+
+class NextSwitchSensor(ConnectEntity, SensorEntity):
+    """When a Connect automation next switches this screen, and to what (looks 14 days ahead)."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_icon = "mdi:calendar-clock"
+
+    def __init__(self, coordinator, device_id: str) -> None:
+        super().__init__(coordinator, device_id, "next_switch")
+
+    def _next(self) -> dict | None:
+        now = datetime.now(timezone.utc)
+        runs = automation_runs(self.coordinator.data.automations, now, now + timedelta(days=14),
+                               self.coordinator.console_tz, device_id=self._device_id)
+        return runs[0] if runs else None
+
+    @property
+    def native_value(self) -> datetime | None:
+        nxt = self._next()
+        return nxt["at"] if nxt else None
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        nxt = self._next()
+        if not nxt:
+            return {}
+        shadow = nxt["devices"][0]["shadow"] if nxt["devices"] else {}
+        return {"automation": nxt["name"], "automation_id": nxt["automation"],
+                "switches_to": describe_shadow(self.coordinator.data, shadow)}

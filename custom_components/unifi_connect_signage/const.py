@@ -13,5 +13,5 @@ DEFAULT_SCAN_INTERVAL = 30
 MIN_SCAN_INTERVAL = 10
 CONTENT_REFRESH = timedelta(minutes=5)  # playlists and layouts change less often than screen state
 
-PLATFORMS = ["binary_sensor", "button", "image", "number", "select", "sensor", "switch", "text"]
+PLATFORMS = ["binary_sensor", "button", "calendar", "image", "number", "select", "sensor", "switch", "text"]
 

@@ -115,6 +115,12 @@
       },
       "screen_resolution": {
         "name": "Screen resolution"
+      },
+      "groups": {
+        "name": "Groups"
+      },
+      "next_switch": {
+        "name": "Next switch"
       }
     },
     "switch": {
@@ -137,6 +143,11 @@
     "text": {
       "website": {
         "name": "Website"
+      }
+    },
+    "calendar": {
+      "schedule": {
+        "name": "Schedule"
       }
     }
   },
@@ -168,6 +179,122 @@
           "description": "Id or exact name of the automation."
         }
       }
+    },
+    "add_to_group": {
+      "name": "Add screens to group",
+      "description": "Put screens in a UniFi Connect group. The screens already in the group stay in it.",
+      "fields": {
+        "device_id": {
+          "name": "Screens",
+          "description": "Screens to add."
+        },
+        "group": {
+          "name": "Group",
+          "description": "Name or id of the Connect group, e.g. Hall 1."
+        }
+      }
+    },
+    "remove_from_group": {
+      "name": "Remove screens from group",
+      "description": "Take screens out of a UniFi Connect group. The other screens stay in it.",
+      "fields": {
+        "device_id": {
+          "name": "Screens",
+          "description": "Screens to take out."
+        },
+        "group": {
+          "name": "Group",
+          "description": "Name or id of the Connect group."
+        }
+      }
+    },
+    "create_group": {
+      "name": "Create group",
+      "description": "Make a new UniFi Connect group, optionally with screens.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name of the new group."
+        },
+        "device_id": {
+          "name": "Screens",
+          "description": "Screens to put in it (optional)."
+        }
+      }
+    },
+    "group_action": {
+      "name": "Group action",
+      "description": "Run one action on every screen of a Connect group, e.g. display_off, play or volume.",
+      "fields": {
+        "group": {
+          "name": "Group",
+          "description": "Name or id of the Connect group."
+        },
+        "action": {
+          "name": "Action",
+          "description": "Action name, e.g. display_on, display_off, play, play_layout, volume."
+        },
+        "args": {
+          "name": "Arguments",
+          "description": "Arguments, e.g. {\"playlistId\": \"...\"} for play or {\"value\": 20} for volume."
+        }
+      }
+    },
+    "schedule_content": {
+      "name": "Schedule content",
+      "description": "Make a UniFi Connect automation that shows a playlist or layout on screens at a set time, every day from the start date to the end date. Screens that are offline at that time miss it.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name of the event; the automation is called 'Event: <name>'."
+        },
+        "content": {
+          "name": "Content",
+          "description": "Playlist or layout as shown in the Content list, e.g. Welcome or Layout: Clock."
+        },
+        "start_date": {
+          "name": "Start date",
+          "description": "First day."
+        },
+        "end_date": {
+          "name": "End date",
+          "description": "Last day (default: the start date)."
+        },
+        "time": {
+          "name": "Time",
+          "description": "Time of day the screens switch (console time zone)."
+        },
+        "device_id": {
+          "name": "Screens",
+          "description": "Screens to switch."
+        },
+        "group": {
+          "name": "Group",
+          "description": "Or all screens of this Connect group."
+        },
+        "back_to": {
+          "name": "Back to",
+          "description": "Optional: playlist or layout to put back the day after the end date, at the same time."
+        }
+      }
+    },
+    "get_schedule": {
+      "name": "Get schedule",
+      "description": "Read only. The coming switches from UniFi Connect automations: when, which automation, and what each screen switches to. Also lists automations that only run by hand.",
+      "fields": {
+        "days": {
+          "name": "Days",
+          "description": "How many days ahead (1-60)."
+        },
+        "device_id": {
+          "name": "Screens",
+          "description": "Only these screens (optional)."
+        }
+      }
+    },
+    "get_overview": {
+      "name": "Get overview",
+      "description": "Read only. Every screen with online state, what it shows now, its groups and its next scheduled switch; and every group with its screens."
     }
   }
 }

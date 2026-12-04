@@ -64,7 +64,7 @@ were used. Everything here is what the Connect web app itself does for a logged-
 
 | Resource | Method and path | Body or query | Status |
 |---|---|---|---|
-| Console | `GET configs/info` | version (`connectBackend`, `connectFrontend`), `consoleName`, `timezone`, limits (`assets.maxSizeMB`, `apk.maxSizeMB`), feature switches | R |
+| Console | `GET configs/info` | version (`connectBackend`, `connectFrontend`), `consoleName`, `timezone`, limits (`assets.maxSizeMB`, `apk.maxSizeMB`), feature switches. **Also secrets** (`devicePassword`, payment settings): keep only the keys you need and never log or show the rest | R |
 | Devices | `GET devices?shadow=true` | every device, with its settings in `shadow` | R |
 | | `PUT devices/{id}` | name and settings | S |
 | | `PATCH devices/{id}/status` | `{id, name, args}`: run one action (section 6) | W |
@@ -73,7 +73,7 @@ were used. Everything here is what the Connect web app itself does for a logged-
 | Groups | `GET groups` | groups with `supportedActions` and argument schemas | R |
 | | `POST groups` | `{name, logo: null, classifications: ["Displays"], type: "LOCATION"}` | S |
 | | `PUT groups/{id}` | `{name, logo, classifications}` | S |
-| | `PUT groups/{id}/devices` | `{devices: [ids], zones: [], keypads: []}` | W |
+| | `PUT groups/{id}/devices` | `{devices: [ids], zones: [], keypads: []}`. **Replaces** the whole member list: build it from every screen's `groups[]` first | W |
 | | `DELETE groups/{id}` | | S |
 | Folders | `GET folders` | with lists of the ids in each folder | R |
 | | `POST folders` | `{name, parent}`; `parent` is required (use the root folder) | W |
@@ -116,7 +116,7 @@ Only the fields that matter for signage. Times are Unix seconds or milliseconds.
 | `id`, `name`, `mac`, `ip`, `hostname`, `firmwareVersion` | identity |
 | `online` (bool), `state` (`ADOPTED`), `lastBootTimestamp` | status |
 | `type.fullName` (`Display Cast Pro`), `type.platform` (`UC-Cast-Pro`), `type.supportedActions[] {id, name}` | model and its actions (no argument schemas here) |
-| `groups[] {id, name, type}` | groups the screen is in |
+| `groups[] {id, name, type}` | groups the screen is in. **This is the only place membership shows**: `GET groups` does not list members |
 | `featureFlags` | `mode.enum` (`digitalSignage`, `web`, `youtube`, `layout`), `volume {min, max}`, `hdmiResolutions.resolutions.enum`, `cecSupported`, `isSupport4k`, `scalingModeSupported` |
 | `extraInfo` | `resolution`, `maxVolume`, `maxBrightness`, `connectionType`, `linkQuality`, `ethIP`, `wifiIP` |
 | `shadow` | the current settings, below |
@@ -229,7 +229,7 @@ An automation sets screens to a state at a time:
   "icon": "default",
   "enabled": true,
   "events": {"schedules": [{"hour": 8, "minute": 0, "dayOfWeek": "0,1,2,3,4,5,6",
-                             "repeatFor": 0, "notBefore": "2026-11-18", "notAfter": "2026-11-18"}]},
+                             "repeatFor": 1, "notBefore": "2026-11-18 00:00:00", "notAfter": "2026-11-18 23:59:59"}]},
   "actions": {"devices": [{"device": "<device id>", "options": {}, "relayShadow": {},
                            "shadow": {"display": true, "mode": "digitalSignage", "subMode": "playlist",
                                       "playlistId": "<playlist id>", "rotate": "portraitSec",
@@ -240,8 +240,13 @@ An automation sets screens to a state at a time:
 
 - `POST automation/{id}` runs it at once, which is the most reliable way to set many screens in one go.
 - A clash with another automation answers `AUTOMATION_CONFLICT`; `?force=true` saves it anyway.
-- `notBefore` and `notAfter` limit the dates (`YYYY-MM-DD`); `dayOfWeek` lists the days; `repeatFor` is how long the
-  schedule repeats.
+- `notBefore` and `notAfter` limit the dates. Connect stores them as `YYYY-MM-DD HH:MM:SS` (it also accepts a bare
+  date). `repeatFor` is `1` on the one-off events we have seen.
+- One-off events have no `dayOfWeek`; recurring ones list days as numbers, e.g. `"0,1,2,3,4,5,6"`. **Which number is
+  Sunday is not verified**: every automation we have seen uses all seven days. This repository assumes cron style
+  (0 = Sunday).
+- An automation with `schedules: []` only runs by hand (`POST automation/{id}`).
+- Times are in the console's time zone (`timezone` in `configs/info`).
 
 ## 9. What we learned
 

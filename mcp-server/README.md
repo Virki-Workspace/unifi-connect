@@ -69,14 +69,16 @@ The server listens on `127.0.0.1` by default and refuses every request without
 |---|---|
 | `connect_overview` | screens with online state and current content; groups, folders, playlists, layouts, automations |
 | `connect_devices`, `connect_device_actions` | all screens in full; the actions one screen supports |
-| `connect_groups`, `connect_folders`, `connect_media`, `connect_playlists`, `connect_layouts`, `connect_fonts`, `connect_automations` | lists |
+| `connect_schedule` | the coming switches from automations, in plain terms (read only) |
+| `connect_groups` | groups with their screens |
+| `connect_folders`, `connect_media`, `connect_playlists`, `connect_layouts`, `connect_fonts`, `connect_automations` | lists |
 | `connect_device_action` | run an action on screens or a group (display on/off, play, play_layout, volume, reboot, ...) |
 | `connect_device_update` | change a screen's name or settings |
 | `connect_group`, `connect_folder` | create, rename, move, delete |
 | `connect_media_upload`, `connect_media_change` | upload from an https link or base64; rename, move, delete |
 | `connect_playlist`, `connect_layout`, `connect_font` | create and edit playlists and layouts; upload fonts |
 | `connect_automation`, `connect_schedule_event` | automations; one call to show content during an event and put the standing playlist back afterwards |
-| `connect_api` | any other API call (GET at once, everything else with a preview) |
+| `connect_api` | any other API call (GET at once, everything else with a preview). Secrets in answers (such as the screen adoption password in `configs/info`) are masked |
 | `recent_changes` | the change log |
 
 ## Client

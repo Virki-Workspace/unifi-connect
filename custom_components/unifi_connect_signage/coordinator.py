@@ -11,6 +11,8 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from datetime import tzinfo
+
 from homeassistant.util import dt as dt_util
 
 from .client import ConnectAuthError, ConnectClient, ConnectError, action_schemas, content_of
@@ -50,6 +52,23 @@ def playlist_label(playlist: dict) -> str:
 def layout_name(layout: dict) -> str:
     page = ((layout.get("metadata") or layout).get("page")) or {}
     return page.get("layout") or layout.get("name") or layout.get("id", "")
+
+
+def describe_shadow(data: "ConnectData", shadow: dict) -> str:
+    """What an automation sets a screen to, in words: 'Welcome', 'Layout: Clock', 'Website https://...', 'Screen off'."""
+    if shadow.get("display") is False:
+        return "Screen off"
+    if shadow.get("layoutId") and shadow.get("subMode") == "layout":
+        lay = data.layouts.get(shadow["layoutId"])
+        return "Layout: " + (layout_name(lay) if lay else shadow["layoutId"])
+    if shadow.get("playlistId") and shadow.get("mode", "digitalSignage") == "digitalSignage":
+        pl = data.playlists.get(shadow["playlistId"])
+        return playlist_label(pl) if pl else shadow["playlistId"]
+    if shadow.get("mode") == "web":
+        return f"Website {shadow.get('currentHomePage') or ''}".strip()
+    if shadow.get("mode") == "youtube":
+        return f"YouTube {shadow.get('currentYouTubePage') or ''}".strip()
+    return "Screen on" if shadow.get("display") else "Settings"
 
 
 class ConnectCoordinator(DataUpdateCoordinator[ConnectData]):
@@ -96,6 +115,12 @@ class ConnectCoordinator(DataUpdateCoordinator[ConnectData]):
                 self._looked_up.add(cid)
                 return True
         return False
+
+    @property
+    def console_tz(self) -> tzinfo:
+        """Connect runs schedules in the console's time zone (configs/info), not Home Assistant's."""
+        name = (self.data.info if self.data else {}).get("timezone")
+        return (dt_util.get_time_zone(name) if name else None) or dt_util.get_default_time_zone()
 
     def refresh_content_soon(self) -> None:
         """Make the next update also re-read playlists and layouts."""

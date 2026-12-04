@@ -37,3 +37,31 @@ views:
           - type: tile
             entity: sensor.entrance_current_content
             name: Now showing
+  # One page per screen: slides you can open, the schedule and the groups.
+  - title: Lobby
+    path: lobby
+    subview: true
+    type: sections
+    sections:
+      - type: grid
+        column_span: 2
+        cards:
+          - type: markdown
+            content: |-
+              {% set s = 'sensor.lobby_current_content' %}{% set slides = state_attr(s, 'slides') or [] %}**{{ states(s) }}**
+
+              {% if slides %}| | # | Slide | Type | Seconds |
+              |---|---|---|---|---|
+              {% for d in slides %}| {% if d.thumb %}[<img src="{{ d.thumb }}" width="64">]({{ d.url }}){% endif %} | {{ d.position }} | {% if d.url %}[{{ d.name }}]({{ d.url }}){% else %}{{ d.name }}{% endif %} | {{ d.type }} | {{ d.duration }}{% if d.state == 'FAILED' %} ⚠️ not processed{% endif %} |
+              {% endfor %}{% elif states('text.lobby_website') not in ['unknown', 'unavailable', ''] %}Website: [{{ states('text.lobby_website') }}]({{ states('text.lobby_website') }}){% endif %}
+      - type: grid
+        cards:
+          - type: calendar
+            entities: [calendar.lobby_schedule]
+            initial_view: listWeek
+          - type: tile
+            entity: sensor.lobby_next_switch
+            name: Next switch
+          - type: tile
+            entity: sensor.lobby_groups
+            name: Groups

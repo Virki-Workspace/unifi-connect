@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.0
+
+### Added
+- **Schedule** calendar per screen: when Connect automations switch it, and to what. Plus a **Next switch** sensor.
+- **Groups** sensor per screen, and actions to add screens to a group, take them out, create a group and run an
+  action on a whole group.
+- **Schedule content** action: show a playlist or layout on screens or a group at a set time from a start to an end
+  date, optionally putting another one back afterwards.
+- **Get schedule** and **Get overview** actions (read only, return data), for dashboards, scripts and AI assistants.
+- **Slides you can open**: every slide in the slide list has a link to its picture and to the image or clip itself,
+  passed through Home Assistant (signed links, valid for a day).
+- **Website preview**: a screen in web or YouTube mode shows a card with the address as its content image.
+- MCP: `connect_schedule` (coming switches); `connect_groups` lists the screens of each group.
+
+### Fixed
+- Secrets that the console sends in `configs/info` (such as the password screens use to adopt) are no longer kept
+  by the integration and are masked in every MCP answer.
+- MCP `connect_schedule_event` with a group found no screens: groups do not list their members; they now come from
+  the screens.
+
+
 ## 0.2.6
 
 ### Added
