@@ -11,7 +11,8 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .client import content_of
-from .coordinator import layout_name
+from .const import CONF_HIDE_UNNAMED
+from .coordinator import layout_name, playlist_label
 from .entity import ConnectEntity, screens
 
 LAYOUT_PREFIX = "Layout: "
@@ -81,9 +82,13 @@ class ContentSelect(ConnectEntity, SelectEntity):
     def _choices(self) -> dict[str, tuple[str, str]]:
         out: dict[str, tuple[str, str]] = {}
         data = self.coordinator.data
+        hide_unnamed = self.coordinator.config_entry.options.get(CONF_HIDE_UNNAMED, True)
+        current = content_of(self.device)
         if self.supports("play"):
-            for pid, p in sorted(data.playlists.items(), key=lambda kv: (kv[1].get("name") or "").lower()):
-                label = p.get("name") or pid
+            for pid, p in sorted(data.playlists.items(), key=lambda kv: playlist_label(kv[1]).lower()):
+                if hide_unnamed and not p.get("name") and current != ("playlist", pid):
+                    continue  # unnamed one-image playlists; the one this screen plays stays visible
+                label = playlist_label(p)
                 out[label if label not in out else f"{label} ({pid[:6]})"] = ("playlist", pid)
         if self.supports("play_layout"):
             for lid, lay in sorted(data.layouts.items(), key=lambda kv: layout_name(kv[1]).lower()):

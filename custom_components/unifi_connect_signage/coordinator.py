@@ -30,6 +30,17 @@ class ConnectData:
     info: dict[str, Any] = field(default_factory=dict)
 
 
+def playlist_label(playlist: dict) -> str:
+    """A readable name, also for the unnamed playlists Connect makes when someone puts one image on a screen."""
+    if playlist.get("name"):
+        return playlist["name"]
+    contents = playlist.get("contents") or []
+    first = ((contents[0] if contents else {}).get("asset") or {}).get("name")
+    if first:
+        return f"{first} (one slide)" if len(contents) == 1 else f"{first} + {len(contents) - 1} more (unnamed)"
+    return f"Unnamed playlist {str(playlist.get('id', ''))[:8]}"
+
+
 def layout_name(layout: dict) -> str:
     page = ((layout.get("metadata") or layout).get("page")) or {}
     return page.get("layout") or layout.get("name") or layout.get("id", "")

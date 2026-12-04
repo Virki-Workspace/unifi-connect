@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2
+
+From the first install on a console with 16 screens and about 400 playlists.
+
+### Added
+- Option **Hide unnamed playlists** (on by default): the unnamed one-image playlists Connect makes by itself no longer
+  fill the Content list; the one a screen plays stays visible.
+- Unnamed playlists are named after their first slide ("Welcome.png (one slide)") instead of showing their id.
+- The set-up screen and the README say to leave *Check the console certificate* off (self-signed certificate).
+
 ## 0.2.1
 
 ### Fixed

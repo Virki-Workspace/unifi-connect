@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "UniFi Connect console",
-        "description": "Use a local UniFi OS account that only has rights on Connect. This integration is unofficial and not affiliated with Ubiquiti.",
+        "description": "Use a local UniFi OS account that only has rights on Connect. Leave \"Check the console certificate\" off: consoles use a self-signed certificate, and the connection fails when it is on. This integration is unofficial and not affiliated with Ubiquiti.",
         "data": {
           "host": "Console address",
           "username": "Username",
@@ -32,7 +32,8 @@
     "step": {
       "init": {
         "data": {
-          "scan_interval": "Read the screens every (seconds)"
+          "scan_interval": "Read the screens every (seconds)",
+          "hide_unnamed": "Hide unnamed playlists (the one a screen plays stays visible)"
         }
       }
     }

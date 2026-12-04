@@ -37,7 +37,8 @@ The button adds this repository to HACS in your own Home Assistant (through my.h
 1. HACS › three dots › *Custom repositories* › add this repository as type *Integration*.
 2. Install **UniFi Connect Signage (unofficial)** and restart Home Assistant.
 3. *Settings › Devices & services › Add integration* › UniFi Connect Signage, and enter the console address
-   and the Connect-only account.
+   and the Connect-only account. **Leave *Check the console certificate* off**: consoles use a self-signed
+   certificate, and the connection fails when it is on.
 
 **Updates:** every new release on GitHub shows up in Home Assistant under *Settings › Updates* (through HACS, called
 *Marketplace* in recent versions). Click *Install*, then restart Home Assistant. Details, entities and a tile dashboard: [docs/home-assistant.md](docs/home-assistant.md).

@@ -7,6 +7,7 @@ MANUFACTURER = "Ubiquiti"
 
 CONF_VERIFY_SSL = "verify_ssl"
 CONF_SCAN_INTERVAL = "scan_interval"
+CONF_HIDE_UNNAMED = "hide_unnamed"
 
 DEFAULT_SCAN_INTERVAL = 30
 MIN_SCAN_INTERVAL = 10
@@ -14,5 +15,3 @@ CONTENT_REFRESH = timedelta(minutes=5)  # playlists and layouts change less ofte
 
 PLATFORMS = ["binary_sensor", "button", "image", "number", "select", "sensor", "switch"]
 
-# Connect mode names <-> what Home Assistant shows
-MODE_OPTIONS = {"digitalSignage": "signage", "web": "web", "app": "app"}

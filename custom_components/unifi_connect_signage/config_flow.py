@@ -13,7 +13,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .client import ConnectAuthError, ConnectClient, ConnectError
-from .const import CONF_SCAN_INTERVAL, CONF_VERIFY_SSL, DEFAULT_SCAN_INTERVAL, DOMAIN, MIN_SCAN_INTERVAL
+from .const import CONF_HIDE_UNNAMED, CONF_SCAN_INTERVAL, CONF_VERIFY_SSL, DEFAULT_SCAN_INTERVAL, DOMAIN, MIN_SCAN_INTERVAL
 
 
 async def _check(hass, data: dict[str, Any]) -> dict:
@@ -81,6 +81,10 @@ class ConnectOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(data=user_input)
-        current = self.config_entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
-        schema = vol.Schema({vol.Required(CONF_SCAN_INTERVAL, default=current): vol.All(int, vol.Range(min=MIN_SCAN_INTERVAL, max=3600))})
+        opts = self.config_entry.options
+        schema = vol.Schema({
+            vol.Required(CONF_SCAN_INTERVAL, default=opts.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)):
+                vol.All(int, vol.Range(min=MIN_SCAN_INTERVAL, max=3600)),
+            vol.Required(CONF_HIDE_UNNAMED, default=opts.get(CONF_HIDE_UNNAMED, True)): bool,
+        })
         return self.async_show_form(step_id="init", data_schema=schema)

@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .client import content_of
-from .coordinator import layout_name
+from .coordinator import layout_name, playlist_label
 from .entity import ConnectEntity, screens
 
 
@@ -35,7 +35,8 @@ class ContentSensor(ConnectEntity, SensorEntity):
         kind, cid = content_of(self.device)
         data = self.coordinator.data
         if kind == "playlist":
-            return (data.playlists.get(cid) or {}).get("name") or cid
+            pl = data.playlists.get(cid)
+            return playlist_label(pl) if pl else cid
         if kind == "layout":
             lay = data.layouts.get(cid)
             return layout_name(lay) if lay else cid

@@ -135,3 +135,30 @@ async def test_new_playlist_is_picked_up_at_once(hass: HomeAssistant) -> None:
         await hass.async_block_till_done()
         assert hass.states.get("select.lobby_content").state == "Event day"
         assert hass.states.get("sensor.lobby_current_content").state == "Event day"
+
+
+async def test_unnamed_playlists_are_labelled_and_hidden(hass: HomeAssistant) -> None:
+    """Unnamed one-image playlists get the name of their slide and are hidden, except the one the screen plays."""
+    import copy
+
+    dev = copy.deepcopy(DEVICE)
+    dev["shadow"]["playlistId"] = "pl-u1"
+    unnamed = [{"id": "pl-u1", "name": "", "contents": [{"asset": {"name": "Welcome.png"}}]},
+               {"id": "pl-u2", "name": None, "contents": [{"asset": {"name": "Other.jpg"}}]}]
+
+    class Unnamed(FakeClient):
+        async def devices(self):
+            return [dev]
+
+        async def playlists(self):
+            return PLAYLISTS + unnamed
+
+    entry = MockConfigEntry(domain=DOMAIN, data={"host": "192.0.2.10", "username": "u", "password": "p"})
+    entry.add_to_hass(hass)
+    with patch(f"custom_components.{DOMAIN}.ConnectClient", Unnamed):
+        assert await async_setup_component(hass, DOMAIN, {})
+        await hass.async_block_till_done()
+        st = hass.states.get("select.lobby_content")
+        assert st.state == "Welcome.png (one slide)"
+        assert "Other.jpg (one slide)" not in st.attributes["options"]
+        assert hass.states.get("sensor.lobby_current_content").state == "Welcome.png (one slide)"

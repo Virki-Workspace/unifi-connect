@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "UniFi Connect-console",
-        "description": "Gebruik een lokaal UniFi OS-account met alleen rechten op Connect. Deze integratie is onofficieel en staat los van Ubiquiti.",
+        "description": "Gebruik een lokaal UniFi OS-account met alleen rechten op Connect. Laat \"Certificaat van de console controleren\" uit: consoles hebben een eigen certificaat, en met deze optie aan lukt de verbinding niet. Deze integratie is onofficieel en staat los van Ubiquiti.",
         "data": {
           "host": "Adres van de console",
           "username": "Gebruikersnaam",
@@ -32,7 +32,8 @@
     "step": {
       "init": {
         "data": {
-          "scan_interval": "Schermen uitlezen elke (seconden)"
+          "scan_interval": "Schermen uitlezen elke (seconden)",
+          "hide_unnamed": "Naamloze playlists verbergen (wat een scherm afspeelt, blijft zichtbaar)"
         }
       }
     }

@@ -31,7 +31,8 @@ El botón añade este repositorio a HACS en su propio Home Assistant (a través 
 2. Pegue `https://github.com/Virki-Workspace/unifi-connect`, elija **Integration** y pulse **Add**.
 3. Busque **UniFi Connect Signage**, descargue la última versión y reinicie Home Assistant.
 4. *Ajustes › Dispositivos y servicios › Añadir integración* › **UniFi Connect Signage**: indique la dirección de la
-   consola y una cuenta local de UniFi OS con permisos solo en Connect.
+   consola y una cuenta local de UniFi OS con permisos solo en Connect. **Deje desactivada la comprobación del
+   certificado**: las consolas usan un certificado autofirmado y la conexión falla si está activada.
 
 **Actualizar:** cada versión nueva en GitHub aparece en Home Assistant en *Ajustes › Actualizaciones*. Pulse
 *Instalar* y reinicie Home Assistant. Más detalles (en inglés): [docs/home-assistant.md](docs/home-assistant.md).

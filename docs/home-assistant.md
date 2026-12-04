@@ -15,6 +15,10 @@ The integration talks to UniFi Connect on your console directly. It needs no MQT
 3. *Settings › Devices & services › Add integration* › *UniFi Connect Signage*. Enter the console address and a
    local UniFi OS account with rights on Connect only.
 
+   **Leave *Check the console certificate* off.** UniFi OS consoles use a self-signed certificate; with the check on,
+   the connection fails with "Cannot reach Connect". Turn it on only if you gave the console a certificate from a
+   trusted authority.
+
 HACS checks for new versions by itself and shows them under *Updates*. You can also open the repository in
 HACS and choose *Update information*.
 
@@ -68,6 +72,15 @@ editor*) and replace the entity ids with yours. Add one card per screen.
 - The integration reads screens every 30 seconds by default (*Configure* to change). Playlists and layouts
   are read every 5 minutes.
 - After a Connect or screen firmware update, check that the controls still work. See [API.md](API.md).
+
+## Options
+
+*Settings › Devices & services › UniFi Connect Signage › Configure*:
+
+- **Read the screens every … seconds** (default 30).
+- **Hide unnamed playlists** (default on). Connect makes an unnamed playlist each time someone puts a single image on
+  a screen in the app; a busy console has hundreds of them. They are hidden from the Content list, except the one a
+  screen plays right now. When shown, they are named after their first slide, for example "Welcome.png (one slide)".
 
 ## Known limitations
 
