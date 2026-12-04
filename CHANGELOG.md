@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.0
+
+### Added
+- **DEVELOPERS.md**: our research in full. How we found the API, every endpoint, the data model, every screen action
+  with its arguments, what we learned, and advice for building your own MCP server or integration.
+- Home Assistant: per screen **Orientation**, **Screen fit** and **HDMI resolution** (allowed values come from
+  Connect), and switches **Turn TV on/off (CEC)**. Names of the options in English and Dutch.
+- MCP: `connect_device_actions` gives each action with the JSON schema of its arguments.
+- An *Open in HACS* button in the README; updates show under *Settings › Updates*.
+
+### Fixed
+- Actions on a whole group now use the group's own action id (a group action has a different id than the same
+  action on one screen).
+- The Mode select offers only the modes the switch action accepts.
+
 ## 0.1.0
 
 First public release.

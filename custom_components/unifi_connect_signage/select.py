@@ -25,7 +25,19 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddE
         mode = ModeSelect(coord, i)
         if mode.supports("switch") and mode.options:
             ents.append(mode)
+        for spec in SETTINGS:
+            ent = SettingSelect(coord, i, *spec)
+            if ent.supports(spec[1]) and ent.options:
+                ents.append(ent)
     async_add_entities(ents)
+
+
+# key, action, argument, shadow field. The allowed values come from Connect (the action's argument schema).
+SETTINGS = [
+    ("orientation", "rotate", "scale", "rotate"),
+    ("screen_fit", "signage_screen_fit", "value", "signageScreenFit"),
+    ("hdmi_resolution", "set_hdmi_resolution", "resolution", "hdmiRes"),
+]
 
 
 class ContentSelect(ConnectEntity, SelectEntity):
@@ -77,7 +89,8 @@ class ModeSelect(ConnectEntity, SelectEntity):
 
     @property
     def options(self) -> list[str]:
-        return list(((self.device.get("featureFlags") or {}).get("mode") or {}).get("enum") or [])
+        # The switch action's own schema first: featureFlags also lists modes that switch does not accept.
+        return self.arg_enum("switch", "mode") or list(((self.device.get("featureFlags") or {}).get("mode") or {}).get("enum") or [])
 
     @property
     def current_option(self) -> str | None:
@@ -85,3 +98,25 @@ class ModeSelect(ConnectEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         await self.run_action("switch", {"mode": option})
+
+
+class SettingSelect(ConnectEntity, SelectEntity):
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, coordinator, device_id: str, key: str, action: str, arg: str, field: str) -> None:
+        super().__init__(coordinator, device_id, key)
+        self._action, self._arg, self._field = action, arg, field
+
+    @property
+    def options(self) -> list[str]:
+        return self.arg_enum(self._action, self._arg)
+
+    @property
+    def current_option(self) -> str | None:
+        value = self.shadow.get(self._field)
+        return value if value in self.options else None
+
+    async def async_select_option(self, option: str) -> None:
+        if option not in self.options:
+            raise HomeAssistantError(f"not allowed: {option}")
+        await self.run_action(self._action, {self._arg: option})

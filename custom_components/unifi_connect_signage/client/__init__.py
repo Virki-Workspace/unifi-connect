@@ -31,9 +31,10 @@ __all__ = [
     "ConnectUnknownOutcome",
     "rows",
     "supported_actions",
+    "action_schemas",
     "content_of",
 ]
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -98,6 +99,20 @@ def supported_actions(device: dict) -> dict[str, dict]:
         for action in source:
             if isinstance(action, dict) and action.get("name"):
                 out[action["name"]] = action  # the type-level list is read last and wins
+    return out
+
+
+def action_schemas(groups: list[dict]) -> dict[str, dict]:
+    """Map action name -> JSON schema of its arguments, as the groups report them.
+
+    Screens report their actions without argument schemas; groups report the same actions with a full JSON schema
+    (property names, types and allowed values). This is the most reliable source for argument keys.
+    """
+    out: dict[str, dict] = {}
+    for g in groups:
+        for a in g.get("supportedActions") or []:
+            if isinstance(a, dict) and a.get("name") and isinstance(a.get("args"), dict):
+                out.setdefault(a["name"], a["args"])
     return out
 
 
@@ -307,14 +322,19 @@ class ConnectClient:
             body["args"] = args
         return await self.change("PATCH", f"/devices/{device['id']}/status", body)
 
-    async def group_action(self, group_id: str, sample_device: dict, action: str, args: dict | None = None) -> Any:
-        act = supported_actions(sample_device).get(action)
+    async def group_action(self, group: dict, action: str, args: dict | None = None) -> Any:
+        """Run a named action on every screen of a group.
+
+        Use the group's own ``supportedActions``: a group action has a different id than the same action on one
+        screen, and the group also gives the JSON schema of the arguments.
+        """
+        act = next((a for a in group.get("supportedActions") or [] if a.get("name") == action), None)
         if not act:
-            raise ConnectError(f"no action '{action}' on the sample screen")
+            raise ConnectError(f"group {group.get('name') or group.get('id')} does not support '{action}'")
         body = {"id": act.get("id"), "name": action}
         if args:
             body["args"] = args
-        return await self.change("PATCH", f"/devices/status?group={quote(group_id)}", body)
+        return await self.change("PATCH", f"/devices/status?group={quote(group['id'])}", body)
 
     async def update_device(self, device_id: str, fields: dict) -> Any:
         return await self.change("PUT", f"/devices/{device_id}", fields)
@@ -381,7 +401,7 @@ class ConnectClient:
             offset = int(hd.get("Upload-Offset") or hd.get("upload-offset") or offset + len(chunk))
             file_id = hd.get("x-file-id") or hd.get("X-File-Id") or file_id
         return {"uploaded": filename, "bytes": len(blob), "file_id": file_id,
-                "note": "Connect now checks and converts the file. Check that its state becomes READY, not PROCESSING_FAILED."}
+                "note": "Connect now checks and converts the file. Check that its state becomes READY, not FAILED."}
 
     async def upload_font(self, blob: bytes, filename: str) -> Any:
         suffix = PurePosixPath(filename).suffix.lower()

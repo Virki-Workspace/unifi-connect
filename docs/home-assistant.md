@@ -8,6 +8,8 @@ The integration talks to UniFi Connect on your console directly. It needs no MQT
 
 ## Install and update with HACS
 
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Virki-Workspace&repository=unifi-connect&category=integration)
+
 1. HACS › three dots › *Custom repositories*: add `https://github.com/Virki-Workspace/unifi-connect` as type *Integration*.
 2. Install **UniFi Connect Signage (unofficial)** and restart Home Assistant.
 3. *Settings › Devices & services › Add integration* › *UniFi Connect Signage*. Enter the console address and a
@@ -27,7 +29,9 @@ HACS and choose *Update information*.
 | Content image | image | first slide of the assigned playlist (layouts have no picture in the API) |
 | Volume | number | range from the screen |
 | Brightness | number | only on screens that offer a brightness action |
-| Mode | select | signage, web, ... as the screen offers |
+| Mode | select | signage, web, YouTube, as the screen accepts |
+| Orientation, Screen fit, HDMI resolution | selects | allowed values come from Connect itself |
+| Turn TV on (CEC), Turn TV off (CEC) | switches | switch the TV over HDMI-CEC together with the screen |
 | Restart, Reload website | buttons | |
 | Auto reload, Locate | switches | |
 | Firmware, Last boot, IP address | diagnostics | IP address is off by default |
@@ -69,6 +73,4 @@ editor*) and replace the entity ids with yours. Add one card per screen.
 
 - The Content list holds every playlist and layout on the console. With hundreds of them the list is long;
   a filter by folder may come in a later version.
-- Rotation, screen fit, HDMI resolution and CEC have no controls yet, because their argument keys are not
-  confirmed. Use the `device_action` action for them.
 - Layouts have no picture in the API, so the content image stays empty for a screen that shows a layout.

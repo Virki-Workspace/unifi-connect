@@ -17,9 +17,15 @@ Home Assistant.
   otra acción de la pantalla y para iniciar una automatización de Connect. Un panel de ejemplo con un mosaico por pantalla.
 - **Servidor MCP:** leerlo todo; cambiar pantallas, grupos, carpetas, medios, listas, diseños, fuentes y
   automatizaciones, siempre con una vista previa y solo tras una confirmación explícita.
-- **Notas sobre la API:** lo que se sabe, lo que se ha probado y los problemas encontrados ([docs/API.md](docs/API.md)).
+- **Nuestra investigación:** cómo encontramos la API, todos los endpoints, todas las acciones con sus argumentos, lo
+  aprendido y consejos para crear su propio servidor MCP ([DEVELOPERS.md](DEVELOPERS.md), en inglés). Resumen:
+  [docs/API.md](docs/API.md).
 
 ## Instalar en Home Assistant
+
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Virki-Workspace&repository=unifi-connect&category=integration)
+
+El botón añade este repositorio a HACS en su propio Home Assistant (a través de my.home-assistant.io). O a mano:
 
 1. Abra **HACS** (o **Marketplace**) › menú **⋮** › **Custom repositories**.
 2. Pegue `https://github.com/Virki-Workspace/unifi-connect`, elija **Integration** y pulse **Add**.
@@ -27,7 +33,8 @@ Home Assistant.
 4. *Ajustes › Dispositivos y servicios › Añadir integración* › **UniFi Connect Signage**: indique la dirección de la
    consola y una cuenta local de UniFi OS con permisos solo en Connect.
 
-Las versiones nuevas aparecen en HACS como actualización. Más detalles (en inglés): [docs/home-assistant.md](docs/home-assistant.md).
+**Actualizar:** cada versión nueva en GitHub aparece en Home Assistant en *Ajustes › Actualizaciones*. Pulse
+*Instalar* y reinicie Home Assistant. Más detalles (en inglés): [docs/home-assistant.md](docs/home-assistant.md).
 
 ## Agradecimientos
 

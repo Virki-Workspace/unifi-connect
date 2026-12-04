@@ -61,13 +61,21 @@ is `metadata.page.layout`. `GET layouts` gives no thumbnail, so tools cannot sho
 
 | Action | Arguments | Status |
 |---|---|---|
-| `display_on`, `display_off`, `reboot`, `start_locating`, `stop_locating`, `refresh_website`, `enable_/disable_auto_reload` | none | verified |
-| `play_layout` | `{"layoutId": "..."}` | verified |
+| `display_on`, `display_off`, `reboot`, `start_locating`, `stop_locating`, `refresh_website`, `enable_/disable_auto_reload`, `stop` | none | verified (first five) |
 | `play` | `{"playlistId": "..."}` | verified |
+| `play_layout` | `{"layoutId": "..."}` | verified |
 | `volume` | `{"value": 0-40}` on a Display Cast Pro | verified |
-| `switch` | `{"mode": "digitalSignage" \| "web" \| ...}` (values in `featureFlags.mode.enum`) | seen |
-| `load_website`, `load_youtube` | `{"url": "..."}` | seen |
-| `rotate`, `signage_screen_fit`, `set_hdmi_resolution`, `cec_auto_on/off` | not confirmed; test on one screen first | open |
+| `switch` | `{"mode": "digitalSignage" \| "web" \| "youtube"}` | schema from Connect |
+| `rotate` | `{"scale": "portraitPrim" \| "portraitSec" \| "landscapePrim" \| "landscapeSec"}` | schema from Connect |
+| `signage_screen_fit` | `{"value": "fit" \| "fill"}` | schema from Connect |
+| `set_hdmi_resolution` | `{"resolution": "1080p60" \| "2160p30" \| "auto"}` | schema from Connect |
+| `cec_auto_on`, `cec_auto_off` | `{"enable": true \| false}` | schema from Connect |
+| `load_website`, `load_youtube` | `{"url": "..."}` | schema from Connect |
+
+**Where the argument keys come from:** `GET groups` lists each group's `supportedActions` with a full JSON schema of
+the arguments (names, types, allowed values). A group action has its own id: use the group's id with
+`PATCH devices/status?group={id}` and the screen's id with `PATCH devices/{id}/status`. More in
+[DEVELOPERS.md](../DEVELOPERS.md).
 
 **Argument keys changed at screen firmware 1.6.4** for some actions. Read the action from the
 device each time, and test after a firmware update.
@@ -90,7 +98,7 @@ resolutions), `extraInfo` (`maxVolume`, `maxBrightness`, `resolution`).
 3. Send `PATCH` chunks to that path with `Upload-Offset` and
    `Content-Type: application/offset+octet-stream`. The web app uses chunks of 0.5–5 MB.
 4. Connect then converts the file. Watch `state` in `assets/media`: `READY`, or
-   **`PROCESSING_FAILED`**. A failed item never plays, even when it is in a playlist.
+   **`FAILED`**. A failed item never plays, even when it is in a playlist.
 
 Limits come from `configs/info` (`assets.maxSizeMB`). Media: jpg, png, gif, bmp, mp4, mp3, m4a,
 wav. Fonts: ttf, otf, woff, woff2. **verified** (images and mp4)
@@ -118,7 +126,7 @@ wav. Fonts: ttf, otf, woff, woff2. **verified** (images and mp4)
 3. **Screens that are offline miss scheduled automations.** Nothing is queued: a screen that comes
    back later keeps its old content until something changes it. Check `online` after the scheduled
    time and run the automation again (`POST /automation/{id}`) for screens that missed it.
-4. **Media can end in `PROCESSING_FAILED`.** Check the state after every upload. Re-encode video to
+4. **Media can end in state `FAILED`.** Check the state after every upload. Re-encode video to
    1080p H.264 if a large file fails.
 5. **Action argument keys changed at screen firmware 1.6.4.** See *Screen actions*.
 6. A temporary automation (create, run, delete) is a reliable way to set several screens at once

@@ -16,7 +16,8 @@ picture of what each screen is set to show.
 
 | Part | What it does | Docs |
 |---|---|---|
-| [`docs/API.md`](docs/API.md) | What we know about the Connect API, what we verified, and the pitfalls we hit | |
+| [`DEVELOPERS.md`](DEVELOPERS.md) | Our research: how we found the API, every endpoint, the data model, every screen action with its arguments, lessons, and advice for building your own MCP server or integration | |
+| [`docs/API.md`](docs/API.md) | Short reference of the Connect API, what we verified, and the pitfalls we hit | |
 | `unifi_connect_client` | Async client (aiohttp) that the other two parts share | [client](custom_components/unifi_connect_signage/client/__init__.py) |
 | [`mcp-server/`](mcp-server/) | MCP server: read everything, change anything with a preview first | [README](mcp-server/README.md) |
 | [`custom_components/unifi_connect_signage`](custom_components/unifi_connect_signage) | Home Assistant integration, installable with HACS | [docs](docs/home-assistant.md) |
@@ -29,13 +30,17 @@ picture of what each screen is set to show.
 
 ## Home Assistant, short version
 
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Virki-Workspace&repository=unifi-connect&category=integration)
+
+The button adds this repository to HACS in your own Home Assistant (through my.home-assistant.io). Or by hand:
+
 1. HACS › three dots › *Custom repositories* › add this repository as type *Integration*.
 2. Install **UniFi Connect Signage (unofficial)** and restart Home Assistant.
 3. *Settings › Devices & services › Add integration* › UniFi Connect Signage, and enter the console address
    and the Connect-only account.
 
-New versions show up in HACS (*Marketplace* in recent Home Assistant versions) as an update; restart Home Assistant
-after updating. Details, entities and a tile dashboard: [docs/home-assistant.md](docs/home-assistant.md).
+**Updates:** every new release on GitHub shows up in Home Assistant under *Settings › Updates* (through HACS, called
+*Marketplace* in recent versions). Click *Install*, then restart Home Assistant. Details, entities and a tile dashboard: [docs/home-assistant.md](docs/home-assistant.md).
 
 **By hand:** copy the folder `custom_components/unifi_connect_signage` (with its `client` subfolder) into the
 `custom_components` folder of your Home Assistant configuration, restart, and add the integration as in step 3.

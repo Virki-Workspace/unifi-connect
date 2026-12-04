@@ -13,7 +13,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .client import ConnectAuthError, ConnectClient, ConnectError, content_of
+from .client import ConnectAuthError, ConnectClient, ConnectError, action_schemas, content_of
 from .const import CONTENT_REFRESH, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -25,6 +25,8 @@ class ConnectData:
     playlists: dict[str, dict] = field(default_factory=dict)
     layouts: dict[str, dict] = field(default_factory=dict)
     automations: dict[str, dict] = field(default_factory=dict)
+    groups: list[dict] = field(default_factory=list)
+    schemas: dict[str, dict] = field(default_factory=dict)  # action name -> JSON schema of its arguments
     info: dict[str, Any] = field(default_factory=dict)
 
 
@@ -54,14 +56,16 @@ class ConnectCoordinator(DataUpdateCoordinator[ConnectData]):
                 layouts = {x["id"]: x for x in await self.client.layouts() if x.get("id")}
                 automations = {a["id"]: a for a in await self.client.automations() if a.get("id")}
                 info = await self.client.info()
+                groups = await self.client.groups()
                 self._content_at = now
             else:
-                playlists, layouts, automations, info = old.playlists, old.layouts, old.automations, old.info
+                playlists, layouts, automations, info, groups = old.playlists, old.layouts, old.automations, old.info, old.groups
         except ConnectAuthError as err:
             raise ConfigEntryAuthFailed("the console refused the Connect account") from err
         except ConnectError as err:
             raise UpdateFailed(str(err)) from err
-        return ConnectData(devices=devices, playlists=playlists, layouts=layouts, automations=automations, info=info)
+        return ConnectData(devices=devices, playlists=playlists, layouts=layouts, automations=automations, info=info,
+                           groups=groups, schemas=action_schemas(groups))
 
     def _unknown_content(self, devices: dict[str, dict], old: ConnectData) -> bool:
         """A screen shows a playlist or layout we have not read yet (made or renamed elsewhere): read them now.

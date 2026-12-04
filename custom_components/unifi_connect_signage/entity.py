@@ -50,6 +50,11 @@ class ConnectEntity(CoordinatorEntity[ConnectCoordinator]):
     def supports(self, action: str) -> bool:
         return action in supported_actions(self.device)
 
+    def arg_enum(self, action: str, arg: str) -> list[str]:
+        """Allowed values of one argument, from the schema Connect gives on its device groups."""
+        prop = ((self.coordinator.data.schemas.get(action) or {}).get("properties") or {}).get(arg) or {}
+        return list(prop.get("enum") or [])
+
     async def run_action(self, action: str, args: dict | None = None, settle: float = 2) -> None:
         if not self.device.get("online"):
             raise HomeAssistantError(f"{self.device.get('name')} is offline; Connect cannot reach it now")

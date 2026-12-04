@@ -39,12 +39,13 @@ from mcp.server.mcpserver.exceptions import ToolError
 from unifi_connect_client import (
     ConnectClient,
     ConnectError,
+    action_schemas,
     content_of,
     rows,
     supported_actions,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 CONFIRM_TTL = 900
 MAX_FILE = 300 * 1024 * 1024
@@ -206,13 +207,15 @@ async def connect_devices() -> list:
     return rows(await _get("/devices?shadow=true"))
 
 
-@mcp.tool(description="The actions one screen supports, by name, as the screen itself reports them.")
+@mcp.tool(description=("The actions one screen supports, with the JSON schema of each action's arguments (property names, "
+                       "types, allowed values) as Connect reports it on the device groups."))
 async def connect_device_actions(device_id: str) -> dict:
     clean_id(device_id, "device_id")
     d = next((x for x in rows(await _get("/devices?shadow=true")) if x.get("id") == device_id), None)
     if not d:
         raise ToolError("no screen with that id")
-    return {"device": d.get("name"), "actions": sorted(supported_actions(d))}
+    schemas = action_schemas(rows(await _get("/groups")))
+    return {"device": d.get("name"), "actions": {n: schemas.get(n) for n in sorted(supported_actions(d))}}
 
 
 @mcp.tool(description="Device groups with their screens.")
@@ -225,7 +228,7 @@ async def connect_folders() -> list:
     return rows(await _get("/folders"))
 
 
-@mcp.tool(description="Media (images, videos, audio) in the library; optional folder_id. Check 'state': READY or PROCESSING_FAILED.")
+@mcp.tool(description="Media (images, videos, audio) in the library; optional folder_id. Check 'state': READY or FAILED.")
 async def connect_media(folder_id: str | None = None) -> list:
     items = rows(await _get("/assets/media"))
     if folder_id:
@@ -255,8 +258,8 @@ async def connect_automations() -> list:
 
 # ---------- changes ----------
 @mcp.tool(description=("Carry out an action on one or more screens, or on a whole group: for example display_on, display_off, "
-                       "play {playlistId}, play_layout {layoutId}, volume {value}, reboot, start_locating. "
-                       "See connect_device_actions and docs/API.md for names and arguments."))
+                       "play {playlistId}, play_layout {layoutId}, volume {value}, rotate {scale}, signage_screen_fit {value}, reboot. "
+                       "connect_device_actions gives every action with its argument schema."))
 async def connect_device_action(action: str, args: dict | None = None, device_ids: list[str] | None = None,
                                 group_id: str | None = None, confirm_token: str | None = None) -> dict:
     args = args or {}
@@ -277,13 +280,15 @@ async def connect_device_action(action: str, args: dict | None = None, device_id
             return [await c.device_action(devs[i], action, args) for i in device_ids]
     else:
         clean_id(group_id, "group_id")
-        sample = next((d for d in devs.values() if action in supported_actions(d)), None)
-        if not sample:
-            raise ToolError(f"no screen supports '{action}'")
-        names = [f"group {group_id}"]
+        group = next((g for g in rows(await _get("/groups")) if g.get("id") == group_id), None)
+        if not group:
+            raise ToolError("no group with that id")
+        if not any(a.get("name") == action for a in group.get("supportedActions") or []):
+            raise ToolError(f"group {group.get('name')} does not support '{action}'")
+        names = [f"group {group.get('name')}"]
 
         async def fn():
-            return await c.group_action(group_id, sample, action, args)
+            return await c.group_action(group, action, args)
     a = {"action": action, "args": args, "device_ids": device_ids, "group_id": group_id}
     return await _do("connect_device_action", a, confirm_token, f"{action} {json.dumps(args)} on {', '.join(map(str, names))}", fn)
 

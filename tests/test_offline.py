@@ -72,3 +72,17 @@ def test_gate_needs_same_arguments():
     assert server.gate("t", {"a": 1}, tok, "x") is None
     with pytest.raises(ToolError):
         server.gate("t", {"a": 1}, tok, "x")  # one-time
+
+
+def test_group_action_uses_group_id_and_schemas():
+    sent = {}
+
+    class Fake(client.ConnectClient):
+        async def change(self, method, path, json_body=None, **kw):
+            sent.update(path=path, body=json_body)
+
+    group = {"id": "g-1", "name": "All", "supportedActions": [
+        {"id": "group-vol", "name": "volume", "args": {"properties": {"value": {"type": "number", "maximum": 40}}}}]}
+    asyncio.run(Fake("192.0.2.10", "u", "p").group_action(group, "volume", {"value": 3}))
+    assert sent == {"path": "/devices/status?group=g-1", "body": {"id": "group-vol", "name": "volume", "args": {"value": 3}}}
+    assert client.action_schemas([group])["volume"]["properties"]["value"]["maximum"] == 40

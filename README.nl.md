@@ -16,9 +16,15 @@ API-notities, een Python-client, een MCP-server voor AI-assistenten en een Home 
   Connect-automatisering te starten. Een voorbeelddashboard met een tegel per scherm.
 - **MCP-server:** alles lezen; schermen, groepen, mappen, media, playlists, layouts, lettertypen en automatiseringen
   wijzigen, altijd eerst met een voorbeeld en pas na een expliciet ja.
-- **API-notities:** wat bekend is, wat getest is en de valkuilen ([docs/API.md](docs/API.md)).
+- **Ons onderzoek:** hoe we de API hebben gevonden, alle endpoints, alle schermacties met hun argumenten, wat we
+  leerden, en advies voor wie zelf een MCP-koppeling bouwt ([DEVELOPERS.md](DEVELOPERS.md), Engels). Kort overzicht:
+  [docs/API.md](docs/API.md).
 
 ## Installeren in Home Assistant
+
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Virki-Workspace&repository=unifi-connect&category=integration)
+
+De knop voegt deze repository toe aan HACS in je eigen Home Assistant (via my.home-assistant.io). Of met de hand:
 
 1. Open **HACS** (of **Marketplace**) › menu **⋮** › **Custom repositories**.
 2. Plak `https://github.com/Virki-Workspace/unifi-connect`, kies **Integration**, en klik **Add**.
@@ -26,7 +32,8 @@ API-notities, een Python-client, een MCP-server voor AI-assistenten en een Home 
 4. *Instellingen › Apparaten & diensten › Integratie toevoegen* › **UniFi Connect Signage**: vul het adres van de console
    in en een lokaal UniFi OS-account met alleen rechten op Connect.
 
-Nieuwe versies verschijnen vanzelf als update in HACS. Meer uitleg (in het Engels): [docs/home-assistant.md](docs/home-assistant.md).
+**Updaten:** elke nieuwe release op GitHub verschijnt vanzelf in Home Assistant onder *Instellingen › Updates*. Klik
+*Installeren* en herstart Home Assistant. Meer uitleg (in het Engels): [docs/home-assistant.md](docs/home-assistant.md).
 
 ## MCP-server
 

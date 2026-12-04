@@ -4,47 +4,161 @@
       "user": {
         "title": "UniFi Connect-console",
         "description": "Gebruik een lokaal UniFi OS-account met alleen rechten op Connect. Deze integratie is onofficieel en staat los van Ubiquiti.",
-        "data": {"host": "Adres van de console", "username": "Gebruikersnaam", "password": "Wachtwoord", "verify_ssl": "Certificaat van de console controleren"}
+        "data": {
+          "host": "Adres van de console",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "verify_ssl": "Certificaat van de console controleren"
+        }
       },
       "reauth_confirm": {
         "title": "Opnieuw inloggen",
-        "data": {"username": "Gebruikersnaam", "password": "Wachtwoord"}
+        "data": {
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord"
+        }
       }
     },
-    "error": {"cannot_connect": "Connect is op deze console niet bereikbaar", "invalid_auth": "De console weigert dit account"},
-    "abort": {"already_configured": "Deze console is al ingesteld", "reauth_successful": "Opnieuw ingelogd"}
+    "error": {
+      "cannot_connect": "Connect is op deze console niet bereikbaar",
+      "invalid_auth": "De console weigert dit account"
+    },
+    "abort": {
+      "already_configured": "Deze console is al ingesteld",
+      "reauth_successful": "Opnieuw ingelogd"
+    }
   },
   "options": {
-    "step": {"init": {"data": {"scan_interval": "Schermen uitlezen elke (seconden)"}}}
+    "step": {
+      "init": {
+        "data": {
+          "scan_interval": "Schermen uitlezen elke (seconden)"
+        }
+      }
+    }
   },
   "entity": {
-    "binary_sensor": {"online": {"name": "Online"}},
-    "button": {"reboot": {"name": "Herstarten"}, "refresh_website": {"name": "Website herladen"}},
-    "image": {"content_image": {"name": "Contentbeeld"}},
-    "number": {"volume": {"name": "Volume"}, "brightness": {"name": "Helderheid"}},
-    "select": {"content": {"name": "Content"}, "mode": {"name": "Modus"}},
-    "sensor": {
-      "current_content": {"name": "Huidige content"},
-      "ip_address": {"name": "IP-adres"},
-      "firmware": {"name": "Firmware"},
-      "last_boot": {"name": "Laatst opgestart"}
+    "binary_sensor": {
+      "online": {
+        "name": "Online"
+      }
     },
-    "switch": {"display": {"name": "Scherm"}, "auto_reload": {"name": "Automatisch herladen"}, "locate": {"name": "Aanwijzen"}}
+    "button": {
+      "reboot": {
+        "name": "Herstarten"
+      },
+      "refresh_website": {
+        "name": "Website herladen"
+      }
+    },
+    "image": {
+      "content_image": {
+        "name": "Contentbeeld"
+      }
+    },
+    "number": {
+      "volume": {
+        "name": "Volume"
+      },
+      "brightness": {
+        "name": "Helderheid"
+      }
+    },
+    "select": {
+      "content": {
+        "name": "Content"
+      },
+      "mode": {
+        "name": "Modus",
+        "state": {
+          "digitalSignage": "Narrowcast",
+          "web": "Website",
+          "youtube": "YouTube"
+        }
+      },
+      "orientation": {
+        "name": "Stand",
+        "state": {
+          "portraitPrim": "Staand",
+          "portraitSec": "Staand (ondersteboven)",
+          "landscapePrim": "Liggend",
+          "landscapeSec": "Liggend (ondersteboven)"
+        }
+      },
+      "screen_fit": {
+        "name": "Schermvulling",
+        "state": {
+          "fit": "Passend",
+          "fill": "Vullend"
+        }
+      },
+      "hdmi_resolution": {
+        "name": "HDMI-resolutie",
+        "state": {
+          "auto": "Automatisch"
+        }
+      }
+    },
+    "sensor": {
+      "current_content": {
+        "name": "Huidige content"
+      },
+      "ip_address": {
+        "name": "IP-adres"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "last_boot": {
+        "name": "Laatst opgestart"
+      }
+    },
+    "switch": {
+      "display": {
+        "name": "Scherm"
+      },
+      "auto_reload": {
+        "name": "Automatisch herladen"
+      },
+      "locate": {
+        "name": "Aanwijzen"
+      },
+      "cec_auto_on": {
+        "name": "Tv aanzetten (CEC)"
+      },
+      "cec_auto_off": {
+        "name": "Tv uitzetten (CEC)"
+      }
+    }
   },
   "services": {
     "device_action": {
       "name": "Schermactie",
       "description": "Voer een actie uit die een scherm ondersteunt, met ruwe argumenten (bijvoorbeeld draaien of schermvulling).",
       "fields": {
-        "device_id": {"name": "Schermen", "description": "Een of meer Connect-schermen."},
-        "action": {"name": "Actie", "description": "Naam van de actie zoals het scherm die meldt."},
-        "args": {"name": "Argumenten", "description": "Argumenten voor de actie, als object."}
+        "device_id": {
+          "name": "Schermen",
+          "description": "Een of meer Connect-schermen."
+        },
+        "action": {
+          "name": "Actie",
+          "description": "Naam van de actie zoals het scherm die meldt."
+        },
+        "args": {
+          "name": "Argumenten",
+          "description": "Argumenten voor de actie, als object."
+        }
       }
     },
     "run_automation": {
       "name": "Connect-automatisering starten",
       "description": "Start nu een UniFi Connect-automatisering. Schermen die offline zijn, missen hem.",
-      "fields": {"automation": {"name": "Automatisering", "description": "Id of exacte naam van de automatisering."}}
+      "fields": {
+        "automation": {
+          "name": "Automatisering",
+          "description": "Id of exacte naam van de automatisering."
+        }
+      }
     }
   }
 }
