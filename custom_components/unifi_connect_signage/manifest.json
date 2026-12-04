@@ -1,6 +1,9 @@
 {
   "domain": "unifi_connect_signage",
   "name": "UniFi Connect Signage (unofficial)",
+  "after_dependencies": [
+    "frontend"
+  ],
   "codeowners": [
     "@Virki-Workspace"
   ],
@@ -13,5 +16,5 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/Virki-Workspace/unifi-connect/issues",
   "requirements": [],
-  "version": "0.3.1"
+  "version": "0.4.0"
 }

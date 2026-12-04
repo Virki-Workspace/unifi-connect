@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.4.0
+
+### Added
+- **Edit playlists from Home Assistant**: change how long a slide shows, its sound and its place; add and remove
+  slides; give every image the same duration; rename, copy, create and delete playlists. Actions `edit_slide`,
+  `add_slide`, `remove_slide`, `set_slides`, `edit_playlist`, `create_playlist`, `duplicate_playlist`,
+  `delete_playlist`.
+- **Media and folders**: upload an image or video from Home Assistant (a file in `/media` or another allowed
+  folder), optionally straight into a playlist; rename, move and delete media; create, rename and delete folders.
+- **Background music** for a playlist: set a sound file or remove it.
+- **Edit automations**: turn them on or off, change the time, the days or the date, what they show (or screen off)
+  and which screens they switch. Delete automations.
+- **Editor card** (`custom:unifi-connect-editor-card`), loaded by the integration itself: edit slides, automations and
+  media on a dashboard, in English or Dutch.
+- **Get library** action (read only): playlists with slides, media, folders and automations, for the card, scripts
+  and AI assistants.
+- Safety: every edit reads the current state from the console first and changes only what was asked; a playlist
+  that is in use, media that is a slide and folders that are not empty are not deleted.
+
+### Changed
+- Days of the week in schedules are now verified: 0 is Sunday, as the Connect web app reads them.
+
+### Fixed
+- MCP `connect_playlist` with op `set` sent background music as a whole object; Connect wants its media id.
+- MCP `connect_playlist` with op `set`: slides kept as they were got the slide's own id instead of the media id, and
+  a new slide got transition `"none"`; Connect wants the media id and the number `-1`.
+
+
 ## 0.3.1
 
 ### Fixed

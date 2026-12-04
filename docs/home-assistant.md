@@ -88,6 +88,79 @@ screen. A screen that is offline or has its display off can show something else.
 - `unifi_connect_signage.get_overview` (read only, returns data): every screen with online state, what it shows,
   its groups and its next switch, and every group with its screens.
 
+## Editing playlists, media and automations
+
+What the Connect app does with playlists, media, folders and automations can also be done from Home Assistant:
+with the actions below, from scripts and automations, or with the **editor card** on a dashboard. Not here: the
+layout canvas (edit layouts in the Connect app) and slide transitions (the Connect app does not offer them either;
+every slide keeps the transition it has).
+
+### Editor card
+
+The integration loads the card itself; there is no resource to add. Add a card to a dashboard:
+
+```yaml
+type: custom:unifi-connect-editor-card
+# playlist: Welcome      # optional: open this playlist first
+# lock: true             # optional, with playlist: only this playlist, no rename or delete
+# tabs: [playlists, automations, media]
+```
+
+- **Playlists**: every slide with its picture, its duration in seconds, the sound of a video, arrows to move it and
+  a cross to take it out. Add a slide from the media library, give all images the same duration, then **Save**.
+  Nothing changes in Connect until you save. Rename, copy, make or delete a playlist under the fold-out.
+- **Automations**: on or off, the time, the days (or the date of a one-off), what it shows or *Screen off*, then
+  **Save**. *Run now* starts it straight away.
+- **Media**: upload a file that is in Home Assistant (for example `/media/posters/welcome.png`), optionally into a
+  playlist; rename or delete media.
+
+The card speaks Dutch when your Home Assistant profile is in Dutch, otherwise English.
+
+### Actions
+
+| Action | What it does |
+|---|---|
+| `edit_slide` | duration, sound or place of one slide (`position` counts from 1) |
+| `add_slide` / `remove_slide` | put media in a playlist, or take a slide out (the media stays) |
+| `set_slides` | all slides at once, in order: a list of `media`, `duration`, `mute` |
+| `edit_playlist` | rename, give every image the same `image_duration`, or set `background_music` (a sound file, or `none`) |
+| `create_playlist` / `duplicate_playlist` / `delete_playlist` | a new playlist, a copy, or remove one |
+| `upload_media` | a file from Home Assistant to the media library, optionally into a playlist |
+| `rename_media` / `delete_media` / `move_to_folder` | manage the media library |
+| `create_folder` / `rename_folder` / `delete_folder` | manage folders |
+| `edit_automation` / `delete_automation` | change or remove a Connect automation |
+| `get_library` | read only: playlists with slides, media, folders and automations |
+
+Playlists, media, folders and automations are found by name (case does not matter) or by id. Example:
+
+```yaml
+action: unifi_connect_signage.edit_slide
+data:
+  playlist: Welcome
+  position: 2
+  duration: 12
+```
+
+```yaml
+action: unifi_connect_signage.edit_automation
+data:
+  automation: Power on weekdays
+  time: "07:00:00"
+  days: [mon, tue, wed, thu, fri]
+```
+
+Good to know:
+
+- **Every edit starts from what is on the console now** and changes only what you asked. Changes made in the
+  Connect app in the meantime stay.
+- **A video slide plays as long as the clip.** Its duration cannot be set, as in the Connect app. Sound can be
+  switched on only for clips that have sound.
+- **Safety**: a playlist that a screen shows or an automation uses is not deleted, nor is media that is still a slide
+  or a folder that is not empty. Connect refuses an automation that switches the same screens at the same moment as
+  another one; the action then says so.
+- **Uploads** read files Home Assistant may read: `/media` and folders in `allowlist_external_dirs`. The action waits
+  until Connect has checked the file and reports it when Connect could not use it.
+
 ## Schedule
 
 Connect automations are **switch moments**: at 08:00 a screen changes to a playlist and keeps it until the next
@@ -95,8 +168,8 @@ switch. The Schedule calendar shows each switch as a short event (15 minutes) na
 to, with the automation in brackets. Disabled automations and automations without a schedule are not shown.
 Times are in the console's time zone.
 
-Days of the week: Connect stores them as numbers. We assume 0 is Sunday (as in cron). Every automation we have seen
-uses all seven days, so this is **not verified**; check a weekday-only automation against the Connect app.
+Days of the week: Connect stores them as numbers, 0 is Sunday (as in cron). The Connect web app hands them to its
+own calendar in the same way, which is how we checked this.
 
 ## Slides you can open
 
@@ -145,6 +218,7 @@ editor*) and replace the entity ids with yours. Add one card per screen.
 
 ## Known limitations
 
+- Layouts are edited in the Connect app; here you can show, schedule and delete them, not change the canvas.
 - The Content list holds every playlist and layout on the console. With hundreds of them the list is long;
   a filter by folder may come in a later version.
 - Layouts have no picture in the API, so the content image stays empty for a screen that shows a layout.

@@ -44,8 +44,23 @@ __all__ = [
     "schedule_runs",
     "automation_runs",
     "event_automation",
+    "slides_of",
+    "new_slide",
+    "change_slide",
+    "set_image_durations",
+    "playlist_body",
+    "assets_of",
+    "is_video",
+    "is_audio",
+    "clip_seconds",
+    "change_automation",
+    "content_shadow",
+    "day_numbers",
+    "day_names",
+    "WEEKDAYS",
+    "TRANSITION_NONE",
 ]
-__version__ = "0.3.1"
+__version__ = "0.4.0"
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -209,7 +224,9 @@ def _day(value: Any) -> date | None:
 def _days_of_week(value: Any) -> set[int] | None:
     """Connect's dayOfWeek, e.g. '0,1,2,3,4,5,6', as Python weekdays (Monday 0).
 
-    UNVERIFIED: we assume Connect counts like cron, 0 = Sunday. All automations we have seen use all seven days.
+    Connect counts like cron, 0 = Sunday: its web app passes dayOfWeek straight to its calendar's daysOfWeek
+    (FullCalendar, 0 = Sunday). A schedule with notBefore and notAfter and days repeats between those dates;
+    repeatFor 1 marks a one-off on the notBefore day.
     """
     if value in (None, ""):
         return None
@@ -598,6 +615,95 @@ class ConnectClient:
         body["enabled"] = bool(enabled)
         return await self.change("PUT", f"/automation/{quote(automation['id'])}?force=false", body)
 
+    async def update_automation(self, automation: dict, force: bool = False) -> Any:
+        """Save a changed automation. PUT replaces the whole object, so send it complete (see change_automation)."""
+        body = {k: v for k, v in automation.items() if k not in ("id", "createdAt", "updatedAt")}
+        return await self.change("PUT", f"/automation/{quote(automation['id'])}?force={'true' if force else 'false'}", body)
+
+    async def delete_automation(self, automation_id: str) -> Any:
+        return await self.change("DELETE", f"/automation/{quote(automation_id)}")
+
+    async def automation(self, automation_id: str) -> dict:
+        """One automation, read fresh from the console (edits start from this, never from a cache)."""
+        hit = next((a for a in await self.automations() if a.get("id") == automation_id), None)
+        if not hit:
+            raise ConnectError(f"no automation {automation_id}")
+        return hit
+
+    # ---------- playlists ----------
+    async def playlist(self, playlist_id: str) -> dict:
+        """One playlist with its slides, read fresh from the console."""
+        hit = next((p for p in await self.playlists() if p.get("id") == playlist_id), None)
+        if not hit:
+            raise ConnectError(f"no playlist {playlist_id}")
+        return hit
+
+    async def save_playlist(self, playlist: dict, slides: list[dict], name: str | None = None, *, bgm: Any = None,
+                            change_bgm: bool = False) -> Any:
+        """Replace the slides of a playlist (and optionally its name). Background music is kept unless change_bgm."""
+        body = playlist_body(playlist, slides, name, bgm) if change_bgm else playlist_body(playlist, slides, name)
+        return await self.change("PUT", f"/playlists/{quote(playlist['id'])}", body)
+
+    async def create_playlist(self, name: str, folder_id: str | None = None) -> str:
+        """A new, empty playlist. Returns its id. Without folder_id it goes in the top folder."""
+        folder_id = folder_id or await self.root_folder_id()
+        made = await self.change("POST", "/playlists", {"folderId": folder_id, "name": name})
+        pid = _made_id(made)
+        if not pid:
+            pid = next((p.get("id") for p in await self.playlists() if p.get("name") == name and p.get("folder") == folder_id), None)
+        if not pid:
+            raise ConnectError("the playlist was made, but Connect did not say its id")
+        return pid
+
+    async def rename_playlist(self, playlist_id: str, name: str) -> Any:
+        return await self.change("PATCH", f"/playlists/{quote(playlist_id)}", {"name": name})
+
+    async def delete_playlist(self, playlist_id: str) -> Any:
+        return await self.change("DELETE", f"/playlists/{quote(playlist_id)}")
+
+    # ---------- folders and media ----------
+    async def create_folder(self, name: str, parent_id: str | None = None) -> str:
+        parent_id = parent_id or await self.root_folder_id()
+        made = await self.change("POST", "/folders", {"name": name, "parent": parent_id})
+        fid = _made_id(made)
+        if not fid:
+            fid = next((f.get("id") for f in await self.folders() if f.get("name") == name), None)
+        if not fid:
+            raise ConnectError("the folder was made, but Connect did not say its id")
+        return fid
+
+    async def rename_folder(self, folder_id: str, name: str) -> Any:
+        return await self.change("PATCH", f"/folders/{quote(folder_id)}", {"name": name})
+
+    async def move_to_folder(self, folder_id: str, *, media: list[str] = (), playlists: list[str] = (),
+                             layouts: list[str] = (), folders: list[str] = ()) -> Any:
+        """Move media, playlists, layouts or folders into a folder."""
+        return await self.change("POST", f"/folders/{quote(folder_id)}", {
+            "media": list(media), "playlists": list(playlists), "layouts": list(layouts), "folders": list(folders)})
+
+    async def delete_folders(self, folder_ids: list[str]) -> Any:
+        return await self.change("POST", "/folders/delete", {"folderIds": list(folder_ids)})
+
+    async def rename_media(self, asset_id: str, name: str) -> Any:
+        return await self.change("PATCH", f"/assets/{quote(asset_id)}", {"name": name})
+
+    async def delete_media(self, asset_id: str) -> Any:
+        return await self.change("DELETE", f"/assets/{quote(asset_id)}?service=media")
+
+    async def wait_for_media(self, filename: str, *, tries: int = 60, pause: float = 3.0) -> dict:
+        """After an upload: wait until Connect has checked the file. Returns the media item; raises when it FAILED."""
+        for _ in range(tries):
+            hit = [m for m in await self.media() if m.get("name") == filename]
+            hit.sort(key=lambda m: m.get("createdAt") or 0, reverse=True)
+            m = hit[0] if hit else None
+            if m and (m.get("state") == "FAILED" or (m.get("metadata") or {}).get("failure")):
+                raise ConnectError(f"Connect could not use {filename}: {(m.get('metadata') or {}).get('failure') or 'FAILED'}")
+            if m and (m.get("isAvailable") or m.get("state") == "READY"):
+                return m
+            await asyncio.sleep(pause)
+        raise ConnectError(f"{filename} is uploaded, but Connect is still converting it; look again later")
+
+
 
 def event_automation(name: str, device_ids: list[str], day_from: date, day_to: date, hour: int, minute: int, *,
                      playlist_id: str | None = None, layout_id: str | None = None) -> dict:
@@ -619,3 +725,215 @@ def event_automation(name: str, device_ids: list[str], day_from: date, day_to: d
                                       "notBefore": f"{day_from.isoformat()} 00:00:00",
                                       "notAfter": f"{day_to.isoformat()} 23:59:59"}]},
             "actions": {"devices": [{"device": i, "shadow": shadow, "options": {}} for i in dict.fromkeys(device_ids)]}}
+
+
+# ---------- editing playlists ----------
+TRANSITION_NONE = -1  # the only transition value seen on a console (all slides); Connect refuses a string here
+DEFAULT_SLIDE_SECONDS = 5  # what the Connect app gives a new image slide
+
+
+def _made_id(answer: Any) -> str | None:
+    data = answer.get("data") if isinstance(answer, dict) else None
+    return data.get("id") if isinstance(data, dict) else None
+
+
+def is_audio(asset: dict) -> bool:
+    return (asset.get("mime") or "").startswith("audio/") or ((asset.get("type") or {}).get("name") or "").upper() in ("MP3", "M4A", "WAV")
+
+
+def is_video(asset: dict) -> bool:
+    mime = asset.get("mime") or ""
+    kind = ((asset.get("type") or {}).get("name") or "").upper()
+    return mime.startswith("video/") or kind in ("MP4", "MOV", "WEBM")
+
+
+def clip_seconds(asset: dict) -> int | None:
+    """How long a video clip lasts (Connect plays a video slide for exactly that long)."""
+    sec = (asset.get("metadata") or {}).get("duration")
+    try:
+        return max(1, round(float(sec))) if sec else None
+    except (TypeError, ValueError):
+        return None
+
+
+def slides_of(playlist: dict) -> list[dict]:
+    """The slides of a playlist as Connect wants them back in a PUT: the media id, not the slide's own id.
+
+    Everything a slide has (duration, mute, transition) is kept as it is.
+    """
+    out = []
+    for c in playlist.get("contents") or []:
+        asset = c.get("asset") or {}
+        mid = asset.get("id") or c.get("assetId")
+        if not mid:
+            raise ConnectError("a slide without a media id; read the playlist again")
+        out.append({"id": mid, "mute": bool(c.get("mute", True)), "duration": int(c.get("duration") or DEFAULT_SLIDE_SECONDS),
+                    "transition": c.get("transition", TRANSITION_NONE) if isinstance(c.get("transition"), int) else TRANSITION_NONE})
+    return out
+
+
+def new_slide(asset: dict, duration: int | None = None, mute: bool | None = None) -> dict:
+    """A slide for a media item. A video plays as long as the clip; images get duration or the app's default."""
+    if asset.get("state") == "FAILED":
+        raise ConnectError(f"{asset.get('name')} failed in Connect and never plays; upload it again")
+    if is_audio(asset):
+        raise ConnectError(f"{asset.get('name')} is sound only; use it as background music, not as a slide")
+    if is_video(asset):
+        secs = clip_seconds(asset) or int(duration or DEFAULT_SLIDE_SECONDS)
+    else:
+        secs = int(duration or DEFAULT_SLIDE_SECONDS)
+    if secs < 1:
+        raise ConnectError("a slide lasts at least 1 second")
+    return {"id": asset["id"], "mute": True if mute is None else bool(mute), "duration": secs, "transition": TRANSITION_NONE}
+
+
+def change_slide(slides: list[dict], position: int, assets: dict[str, dict], *, duration: int | None = None,
+                 mute: bool | None = None, move_to: int | None = None) -> list[dict]:
+    """Change one slide (position counts from 1): its duration, sound or place. Returns a new list."""
+    out = [dict(x) for x in slides]
+    if not 1 <= position <= len(out):
+        raise ConnectError(f"position {position}: the playlist has {len(out)} slides")
+    s = out[position - 1]
+    asset = assets.get(s["id"]) or {}
+    if duration is not None:
+        if is_video(asset) and clip_seconds(asset) and int(duration) != clip_seconds(asset):
+            raise ConnectError(f"slide {position} is a video; it plays as long as the clip ({clip_seconds(asset)} s)")
+        if int(duration) < 1:
+            raise ConnectError("a slide lasts at least 1 second")
+        s["duration"] = int(duration)
+    if mute is not None:
+        s["mute"] = bool(mute)
+    if move_to is not None:
+        if not 1 <= move_to <= len(out):
+            raise ConnectError(f"move_to {move_to}: the playlist has {len(out)} slides")
+        out.insert(move_to - 1, out.pop(position - 1))
+    return out
+
+
+def set_image_durations(slides: list[dict], assets: dict[str, dict], duration: int) -> list[dict]:
+    """Every image slide the same duration; video slides keep their clip length."""
+    if int(duration) < 1:
+        raise ConnectError("a slide lasts at least 1 second")
+    return [dict(x, duration=int(duration)) if not is_video(assets.get(x["id"]) or {}) else dict(x) for x in slides]
+
+
+_KEEP = object()
+
+
+def playlist_body(playlist: dict, slides: list[dict], name: str | None = None, bgm: Any = _KEEP) -> dict:
+    """The PUT body as the Connect app sends it: name, background music as a media id (or none) and every slide.
+
+    A playlist read from Connect holds the background music as a whole media object; the app sends back only its id.
+    """
+    for x in slides:
+        if not isinstance(x.get("transition"), int):
+            x["transition"] = TRANSITION_NONE
+    music = playlist.get("bgm") if bgm is _KEEP else bgm
+    if isinstance(music, dict):
+        music = music.get("id")
+    return {"name": name or playlist.get("name"), "bgm": music or None, "contents": slides}
+
+
+def assets_of(playlist: dict) -> dict[str, dict]:
+    return {(c.get("asset") or {}).get("id"): c.get("asset") or {} for c in playlist.get("contents") or []
+            if (c.get("asset") or {}).get("id")}
+
+
+# ---------- editing automations ----------
+# Connect stores days as numbers in dayOfWeek, 0 is Sunday as in cron; see _days_of_week.
+WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+
+def day_numbers(days: list[str]) -> str:
+    """['mon', 'fri'] -> Connect's dayOfWeek string (cron numbering, 0 = Sunday)."""
+    nums = set()
+    for d in days:
+        key = str(d).strip().lower()[:3]
+        if key not in WEEKDAYS:
+            raise ConnectError(f"day '{d}': use mon, tue, wed, thu, fri, sat, sun")
+        nums.add((WEEKDAYS.index(key) + 1) % 7)
+    if not nums:
+        raise ConnectError("give at least one day")
+    return ",".join(str(n) for n in sorted(nums))
+
+
+def day_names(value: Any) -> list[str] | None:
+    """Connect's dayOfWeek as ['mon', ...] (None: no day filter)."""
+    days = _days_of_week(value)
+    return None if days is None else [WEEKDAYS[d] for d in sorted(days)]
+
+
+def content_shadow(old: dict, *, playlist_id: str | None = None, layout_id: str | None = None,
+                   screen_off: bool = False) -> dict:
+    """A screen's part of an automation, switched to a playlist, a layout or off. Other settings stay.
+
+    Connect drops a shadow without 'display', so it is always there.
+    """
+    if screen_off:
+        return {"display": False}
+    if bool(playlist_id) == bool(layout_id):
+        raise ConnectError("give a playlist or a layout")
+    sh = {k: v for k, v in (old or {}).items() if k not in ("playlistId", "layoutId", "playlistDigest", "layoutDigest")}
+    sh.update(display=True, mode="digitalSignage")
+    sh.update({"subMode": "playlist", "playlistId": playlist_id} if playlist_id else {"subMode": "layout", "layoutId": layout_id})
+    return sh
+
+
+def change_automation(automation: dict, *, name: str | None = None, enabled: bool | None = None,
+                      hour: int | None = None, minute: int | None = None, schedule: int = 0,
+                      on_date: date | None = None, days: list[str] | None = None,
+                      playlist_id: str | None = None, layout_id: str | None = None, screen_off: bool = False,
+                      device_ids: list[str] | None = None) -> dict:
+    """A copy of a Connect automation with only the given fields changed. Everything else is kept, as PUT needs."""
+    a = json.loads(json.dumps(automation))
+    if name is not None:
+        a["name"] = name
+    if enabled is not None:
+        a["enabled"] = bool(enabled)
+    scheds = (a.setdefault("events", {}).setdefault("schedules", []))
+    timing = hour is not None or minute is not None or on_date is not None or days is not None
+    if timing:
+        if not scheds:
+            if hour is None or (on_date is None and days is None):
+                raise ConnectError("this automation runs only by hand; give a time and a date or days to plan it")
+            scheds.append({"hour": 0, "minute": 0})
+        if not 0 <= schedule < len(scheds):
+            raise ConnectError(f"schedule {schedule}: the automation has {len(scheds)}")
+        s = scheds[schedule]
+        if hour is not None:
+            if not 0 <= int(hour) < 24:
+                raise ConnectError("hour 0-23")
+            s["hour"] = int(hour)
+        if minute is not None:
+            if not 0 <= int(minute) < 60:
+                raise ConnectError("minute 0-59")
+            s["minute"] = int(minute)
+        if on_date is not None and days is not None:
+            raise ConnectError("give a date (once) or days (every week), not both")
+        if on_date is not None:  # once, as the Connect app saves it
+            for k in ("dayOfWeek",):
+                s.pop(k, None)
+            s.update(repeatFor=1, notBefore=f"{on_date.isoformat()} 00:00:00", notAfter=f"{on_date.isoformat()} 23:59:59")
+        if days is not None:
+            first, last = str(s.get("notBefore") or "")[:10], str(s.get("notAfter") or "")[:10]
+            if "repeatFor" in s or (first and first == last):  # a one-off becomes weekly; a date range stays
+                for k in ("repeatFor", "notBefore", "notAfter"):
+                    s.pop(k, None)
+            s["dayOfWeek"] = day_numbers(days)
+    targets = a.setdefault("actions", {}).setdefault("devices", [])
+    content = playlist_id or layout_id or screen_off
+    if device_ids is not None:
+        by_id = {t.get("device"): t for t in targets if isinstance(t, dict)}
+        template = (targets[0].get("shadow") if targets and isinstance(targets[0], dict) else None) or {}
+        if not content and not template:
+            raise ConnectError("new screens need content: give a playlist, a layout or screen off")
+        targets[:] = [by_id.get(i) or {"device": i, "shadow": dict(template), "relayShadow": {}, "options": {}}
+                      for i in dict.fromkeys(device_ids)]
+    if content:
+        for t in targets:
+            t["shadow"] = content_shadow(t.get("shadow") or {}, playlist_id=playlist_id, layout_id=layout_id,
+                                         screen_off=screen_off)
+    for t in targets:
+        if "display" not in (t.get("shadow") or {}):
+            raise ConnectError("a screen in this automation has no display setting; Connect would drop it")
+    return a

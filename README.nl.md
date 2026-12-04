@@ -13,7 +13,10 @@ API-notities, een Python-client, een MCP-server voor AI-assistenten en een Home 
 
 - **Home Assistant:** per scherm online/offline, scherm aan of uit, een playlist of layout kiezen, wat er nu draait (naam
   en beeld), volume, herstarten, aanwijzen, website herladen; acties voor elke andere schermactie en om een
-  Connect-automatisering te starten. Een voorbeelddashboard met een tegel per scherm.
+  Connect-automatisering te starten. Een planning per scherm (kalender), groepen, en dia's die je kunt openen.
+  **Bewerken vanuit Home Assistant:** dia-tijden, volgorde, geluid, dia's toevoegen en weghalen, afspeellijsten
+  maken en kopiëren, media uploaden en beheren, mappen, en automatiseringen aanpassen (tijd, dagen, wat ze tonen).
+  Met een bewerkkaart voor het dashboard. Een voorbeelddashboard met een tegel per scherm.
 - **MCP-server:** alles lezen; schermen, groepen, mappen, media, playlists, layouts, lettertypen en automatiseringen
   wijzigen, altijd eerst met een voorbeeld en pas na een expliciet ja.
 - **Ons onderzoek:** hoe we de API hebben gevonden, alle endpoints, alle schermacties met hun argumenten, wat we

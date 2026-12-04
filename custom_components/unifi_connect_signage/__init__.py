@@ -23,6 +23,7 @@ from homeassistant.util import dt as dt_util
 from .client import ConnectClient, ConnectError, automation_runs, event_automation, members_of
 from .const import CONF_SCAN_INTERVAL, CONF_VERIFY_SSL, DEFAULT_SCAN_INTERVAL, DOMAIN, PLATFORMS
 from .coordinator import ConnectCoordinator, describe_shadow, layout_name, playlist_label
+from .editing import register_edit_services
 from .views import AssetView, Signer
 
 type ConnectConfigEntry = ConfigEntry[ConnectCoordinator]
@@ -84,10 +85,35 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConnectConfigEntry) -> b
     if getattr(hass, "http", None) is not None and not hass.data.get(f"{DOMAIN}_view"):
         hass.http.register_view(AssetView(hass))  # opens slides (images, clips) from the slide list
         hass.data[f"{DOMAIN}_view"] = True
+    await _register_card(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_reload))
     _register_services(hass)
     return True
+
+
+CARD_URL = f"/{DOMAIN}/unifi-connect-editor-card.js"
+
+
+async def _register_card(hass: HomeAssistant) -> None:
+    """Serve the editor card and load it in every dashboard, so no manual resource step is needed."""
+    if hass.data.get(f"{DOMAIN}_card") or getattr(hass, "http", None) is None:
+        return
+    from pathlib import Path
+
+    from homeassistant.components.http import StaticPathConfig
+    from homeassistant.loader import async_get_integration
+
+    path = Path(__file__).parent / "frontend" / "unifi-connect-editor-card.js"
+    await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(path), True)])
+    hass.data[f"{DOMAIN}_card"] = True
+    try:
+        from homeassistant.components.frontend import add_extra_js_url
+
+        version = (await async_get_integration(hass, DOMAIN)).version
+        add_extra_js_url(hass, f"{CARD_URL}?v={version}")
+    except (ImportError, KeyError):  # no frontend loaded (tests, minimal setups): add the card as a resource by hand
+        pass
 
 
 async def _reload(hass: HomeAssistant, entry: ConnectConfigEntry) -> None:
@@ -336,3 +362,4 @@ def _register_services(hass: HomeAssistant) -> None:
                                  supports_response=SupportsResponse.OPTIONAL)
     hass.services.async_register(DOMAIN, SERVICE_RUN_AUTOMATION, run_automation, schema=RUN_AUTOMATION_SCHEMA,
                                  supports_response=SupportsResponse.OPTIONAL)
+    register_edit_services(hass)

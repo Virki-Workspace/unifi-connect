@@ -127,3 +127,329 @@ get_schedule:
           integration: unifi_connect_signage
           multiple: true
 get_overview:
+edit_slide:
+  fields:
+    playlist:
+      required: true
+      example: "Welcome"
+      selector:
+        text:
+    position:
+      required: true
+      example: 2
+      selector:
+        number:
+          min: 1
+          max: 999
+          mode: "box"
+    duration:
+      example: 8
+      selector:
+        number:
+          min: 1
+          max: 86400
+          mode: "box"
+          unit_of_measurement: "s"
+    mute:
+      example: true
+      selector:
+        boolean:
+    move_to:
+      example: 1
+      selector:
+        number:
+          min: 1
+          max: 999
+          mode: "box"
+remove_slide:
+  fields:
+    playlist:
+      required: true
+      example: "Welcome"
+      selector:
+        text:
+    position:
+      required: true
+      example: 2
+      selector:
+        number:
+          min: 1
+          max: 999
+          mode: "box"
+add_slide:
+  fields:
+    playlist:
+      required: true
+      example: "Welcome"
+      selector:
+        text:
+    media:
+      required: true
+      example: "Welcome.png"
+      selector:
+        text:
+    position:
+      example: 1
+      selector:
+        number:
+          min: 1
+          max: 999
+          mode: "box"
+    duration:
+      example: 8
+      selector:
+        number:
+          min: 1
+          max: 86400
+          mode: "box"
+          unit_of_measurement: "s"
+    mute:
+      example: true
+      selector:
+        boolean:
+set_slides:
+  fields:
+    playlist:
+      required: true
+      example: "Welcome"
+      selector:
+        text:
+    slides:
+      required: true
+      example: "[{\"media\": \"Welcome.png\", \"duration\": 8}]"
+      selector:
+        object:
+    name:
+      example: "Welcome"
+      selector:
+        text:
+edit_playlist:
+  fields:
+    playlist:
+      required: true
+      example: "Welcome"
+      selector:
+        text:
+    name:
+      example: "Welcome"
+      selector:
+        text:
+    image_duration:
+      example: 10
+      selector:
+        number:
+          min: 1
+          max: 86400
+          mode: "box"
+          unit_of_measurement: "s"
+    background_music:
+      example: "tune.mp3"
+      selector:
+        text:
+create_playlist:
+  fields:
+    name:
+      required: true
+      example: "Lobby winter"
+      selector:
+        text:
+    folder:
+      example: "Posters"
+      selector:
+        text:
+    media:
+      example: "Welcome.png"
+      selector:
+        text:
+          multiple: true
+    duration:
+      example: 8
+      selector:
+        number:
+          min: 1
+          max: 86400
+          mode: "box"
+          unit_of_measurement: "s"
+duplicate_playlist:
+  fields:
+    playlist:
+      required: true
+      example: "Welcome"
+      selector:
+        text:
+    name:
+      required: true
+      example: "Welcome copy"
+      selector:
+        text:
+delete_playlist:
+  fields:
+    playlist:
+      required: true
+      example: "Welcome"
+      selector:
+        text:
+upload_media:
+  fields:
+    file:
+      required: true
+      example: "/media/posters/welcome.png"
+      selector:
+        text:
+    name:
+      example: "Welcome.png"
+      selector:
+        text:
+    folder:
+      example: "Posters"
+      selector:
+        text:
+    playlist:
+      example: "Welcome"
+      selector:
+        text:
+    duration:
+      example: 8
+      selector:
+        number:
+          min: 1
+          max: 86400
+          mode: "box"
+          unit_of_measurement: "s"
+rename_media:
+  fields:
+    media:
+      required: true
+      example: "Welcome.png"
+      selector:
+        text:
+    name:
+      required: true
+      example: "Welcome winter.png"
+      selector:
+        text:
+delete_media:
+  fields:
+    media:
+      required: true
+      example: "Welcome.png"
+      selector:
+        text:
+move_to_folder:
+  fields:
+    folder:
+      required: true
+      example: "Posters"
+      selector:
+        text:
+    media:
+      example: "Welcome.png"
+      selector:
+        text:
+          multiple: true
+    playlists:
+      example: "Welcome"
+      selector:
+        text:
+          multiple: true
+create_folder:
+  fields:
+    name:
+      required: true
+      example: "Posters"
+      selector:
+        text:
+    parent:
+      example: "Events"
+      selector:
+        text:
+rename_folder:
+  fields:
+    folder:
+      required: true
+      example: "Posters"
+      selector:
+        text:
+    name:
+      required: true
+      example: "Posters 2027"
+      selector:
+        text:
+delete_folder:
+  fields:
+    folder:
+      required: true
+      example: "Old posters"
+      selector:
+        text:
+edit_automation:
+  fields:
+    automation:
+      required: true
+      example: "Morning playlists"
+      selector:
+        text:
+    name:
+      example: "Morning"
+      selector:
+        text:
+    enabled:
+      example: true
+      selector:
+        boolean:
+    time:
+      example: "08:00:00"
+      selector:
+        time:
+    date:
+      example: "2026-12-10"
+      selector:
+        date:
+    days:
+      example: "mon"
+      selector:
+        select:
+          multiple: true
+          options: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+          translation_key: "weekday"
+    schedule:
+      example: 1
+      selector:
+        number:
+          min: 1
+          max: 20
+          mode: "box"
+    content:
+      example: "Welcome"
+      selector:
+        text:
+    screen_off:
+      example: false
+      selector:
+        boolean:
+    device_id:
+      selector:
+        device:
+          integration: "unifi_connect_signage"
+          multiple: true
+    group:
+      example: "Hall 1"
+      selector:
+        text:
+delete_automation:
+  fields:
+    automation:
+      required: true
+      example: "Event: Open day"
+      selector:
+        text:
+get_library:
+  fields:
+    media:
+      example: true
+      selector:
+        boolean:
+    all_playlists:
+      example: false
+      selector:
+        boolean:

@@ -20,7 +20,7 @@ picture of what each screen is set to show.
 | [`docs/API.md`](docs/API.md) | Short reference of the Connect API, what we verified, and the pitfalls we hit | |
 | `unifi_connect_client` | Async client (aiohttp) that the other two parts share | [client](custom_components/unifi_connect_signage/client/__init__.py) |
 | [`mcp-server/`](mcp-server/) | MCP server: read everything, change anything with a preview first | [README](mcp-server/README.md) |
-| [`custom_components/unifi_connect_signage`](custom_components/unifi_connect_signage) | Home Assistant integration, installable with HACS | [docs](docs/home-assistant.md) |
+| [`custom_components/unifi_connect_signage`](custom_components/unifi_connect_signage) | Home Assistant integration, installable with HACS: screens, schedule, and editing of playlists, media, folders and automations with a dashboard card | [docs](docs/home-assistant.md) |
 
 ## What you need
 

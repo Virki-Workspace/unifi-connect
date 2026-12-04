@@ -295,6 +295,351 @@
     "get_overview": {
       "name": "Get overview",
       "description": "Read only. Every screen with online state, what it shows now, its groups and its next scheduled switch; and every group with its screens."
+    },
+    "edit_slide": {
+      "name": "Edit slide",
+      "description": "Change one slide of a playlist: how long it shows, its sound, or its place. The rest of the playlist stays as it is.",
+      "fields": {
+        "playlist": {
+          "name": "Playlist",
+          "description": "Name or id of the playlist."
+        },
+        "position": {
+          "name": "Position",
+          "description": "Which slide, counting from 1."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Seconds the slide shows. Video slides always play as long as the clip."
+        },
+        "mute": {
+          "name": "Mute",
+          "description": "Play a video slide without sound."
+        },
+        "move_to": {
+          "name": "Move to",
+          "description": "New position for the slide."
+        }
+      }
+    },
+    "remove_slide": {
+      "name": "Remove slide",
+      "description": "Take one slide out of a playlist. The image or video stays in the media library.",
+      "fields": {
+        "playlist": {
+          "name": "Playlist",
+          "description": "Name or id of the playlist."
+        },
+        "position": {
+          "name": "Position",
+          "description": "Which slide, counting from 1."
+        }
+      }
+    },
+    "add_slide": {
+      "name": "Add slide",
+      "description": "Add an image or video from the media library to a playlist.",
+      "fields": {
+        "playlist": {
+          "name": "Playlist",
+          "description": "Name or id of the playlist."
+        },
+        "media": {
+          "name": "Media",
+          "description": "Name or id of an image or video in the Connect media library."
+        },
+        "position": {
+          "name": "Position",
+          "description": "Where to put it, counting from 1 (default: at the end)."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Seconds the slide shows. Video slides always play as long as the clip."
+        },
+        "mute": {
+          "name": "Mute",
+          "description": "Play a video slide without sound."
+        }
+      }
+    },
+    "set_slides": {
+      "name": "Set slides",
+      "description": "Replace all slides of a playlist at once, in the given order. Used by the editor card.",
+      "fields": {
+        "playlist": {
+          "name": "Playlist",
+          "description": "Name or id of the playlist."
+        },
+        "slides": {
+          "name": "Slides",
+          "description": "List of slides, each with media and optionally duration and mute."
+        },
+        "name": {
+          "name": "New name",
+          "description": "Optional new name for the playlist."
+        }
+      }
+    },
+    "edit_playlist": {
+      "name": "Edit playlist",
+      "description": "Rename a playlist, give all its image slides the same duration, or set its background music.",
+      "fields": {
+        "playlist": {
+          "name": "Playlist",
+          "description": "Name or id of the playlist."
+        },
+        "name": {
+          "name": "New name",
+          "description": "New name for the playlist."
+        },
+        "image_duration": {
+          "name": "Duration of every image",
+          "description": "Seconds for every image slide. Video slides keep the length of their clip."
+        },
+        "background_music": {
+          "name": "Background music",
+          "description": "A sound file from the media library (mp3, m4a, wav) that plays under the slides, or none to remove it."
+        }
+      }
+    },
+    "create_playlist": {
+      "name": "Create playlist",
+      "description": "Make a new playlist, optionally with slides from the media library.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name of the new playlist."
+        },
+        "folder": {
+          "name": "Folder",
+          "description": "Name or id of a Connect folder (default: the top folder)."
+        },
+        "media": {
+          "name": "Media",
+          "description": "Images or videos to put in it, in this order."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Seconds the slide shows. Video slides always play as long as the clip."
+        }
+      }
+    },
+    "duplicate_playlist": {
+      "name": "Duplicate playlist",
+      "description": "Copy a playlist with all its slides under a new name, in the same folder.",
+      "fields": {
+        "playlist": {
+          "name": "Playlist",
+          "description": "Name or id of the playlist."
+        },
+        "name": {
+          "name": "New name",
+          "description": "Name of the copy."
+        }
+      }
+    },
+    "delete_playlist": {
+      "name": "Delete playlist",
+      "description": "Delete a playlist. Refused while a screen shows it or an automation switches to it.",
+      "fields": {
+        "playlist": {
+          "name": "Playlist",
+          "description": "Name or id of the playlist."
+        }
+      }
+    },
+    "upload_media": {
+      "name": "Upload media",
+      "description": "Upload an image or video from Home Assistant to the Connect media library, optionally straight into a playlist. Waits until Connect has checked the file.",
+      "fields": {
+        "file": {
+          "name": "File",
+          "description": "Path of the file in a folder Home Assistant may read, such as /media, or a local media-source id."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name in Connect (default: the file name)."
+        },
+        "folder": {
+          "name": "Folder",
+          "description": "Name or id of a Connect folder (default: the top folder)."
+        },
+        "playlist": {
+          "name": "Add to playlist",
+          "description": "Optional: add it at the end of this playlist."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Seconds the slide shows. Video slides always play as long as the clip."
+        }
+      }
+    },
+    "rename_media": {
+      "name": "Rename media",
+      "description": "Give an image or video in the media library a new name.",
+      "fields": {
+        "media": {
+          "name": "Media",
+          "description": "Name or id of an image or video in the Connect media library."
+        },
+        "name": {
+          "name": "New name",
+          "description": "New name."
+        }
+      }
+    },
+    "delete_media": {
+      "name": "Delete media",
+      "description": "Delete an image or video from the media library. Refused while it is a slide in a playlist.",
+      "fields": {
+        "media": {
+          "name": "Media",
+          "description": "Name or id of an image or video in the Connect media library."
+        }
+      }
+    },
+    "move_to_folder": {
+      "name": "Move to folder",
+      "description": "Move media or playlists into a Connect folder.",
+      "fields": {
+        "folder": {
+          "name": "Folder",
+          "description": "Name or id of the folder; / for the top folder."
+        },
+        "media": {
+          "name": "Media",
+          "description": "Images or videos to move."
+        },
+        "playlists": {
+          "name": "Playlists",
+          "description": "Playlists to move."
+        }
+      }
+    },
+    "create_folder": {
+      "name": "Create folder",
+      "description": "Make a folder in Connect.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name of the new folder."
+        },
+        "parent": {
+          "name": "In folder",
+          "description": "Folder to put it in (default: the top folder)."
+        }
+      }
+    },
+    "rename_folder": {
+      "name": "Rename folder",
+      "description": "Give a Connect folder a new name.",
+      "fields": {
+        "folder": {
+          "name": "Folder",
+          "description": "Name or id of the folder."
+        },
+        "name": {
+          "name": "New name",
+          "description": "New name."
+        }
+      }
+    },
+    "delete_folder": {
+      "name": "Delete folder",
+      "description": "Delete an empty Connect folder. Refused when something is in it.",
+      "fields": {
+        "folder": {
+          "name": "Folder",
+          "description": "Name or id of the folder."
+        }
+      }
+    },
+    "edit_automation": {
+      "name": "Edit automation",
+      "description": "Change a Connect automation: name, on or off, time, date or days, what it shows and on which screens. Only what you give changes.",
+      "fields": {
+        "automation": {
+          "name": "Automation",
+          "description": "Name or id of the automation."
+        },
+        "name": {
+          "name": "New name",
+          "description": "New name."
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "Turn the automation on or off."
+        },
+        "time": {
+          "name": "Time",
+          "description": "Time of day it runs (console time zone)."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Run once, on this day."
+        },
+        "days": {
+          "name": "Days",
+          "description": "Run every week on these days."
+        },
+        "schedule": {
+          "name": "Schedule",
+          "description": "Which of its schedules to change when it has more than one (default: the first)."
+        },
+        "content": {
+          "name": "Content",
+          "description": "Playlist or layout to show, as in the Content list."
+        },
+        "screen_off": {
+          "name": "Screen off",
+          "description": "Turn the screens off instead of showing content."
+        },
+        "device_id": {
+          "name": "Screens",
+          "description": "The screens it switches (replaces the current list)."
+        },
+        "group": {
+          "name": "Group",
+          "description": "Or all screens of this Connect group."
+        }
+      }
+    },
+    "delete_automation": {
+      "name": "Delete automation",
+      "description": "Delete a Connect automation.",
+      "fields": {
+        "automation": {
+          "name": "Automation",
+          "description": "Name or id of the automation."
+        }
+      }
+    },
+    "get_library": {
+      "name": "Get library",
+      "description": "Read only: playlists with their slides, media, folders and automations, for the editor card, scripts and AI assistants.",
+      "fields": {
+        "media": {
+          "name": "Media",
+          "description": "Include the media library."
+        },
+        "all_playlists": {
+          "name": "All playlists",
+          "description": "Also the unnamed playlists Connect makes by itself."
+        }
+      }
+    }
+  },
+  "selector": {
+    "weekday": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
     }
   }
 }

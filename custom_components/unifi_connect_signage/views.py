@@ -27,7 +27,9 @@ RESIGN_AFTER = 12 * 3600  # seconds: make a fresh link well before the old one r
 PASS_HEADERS = ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "Last-Modified", "ETag")
 
 
-def find_asset(data, asset_id: str) -> dict | None:
+def find_asset(data, asset_id: str, media_index: dict | None = None) -> dict | None:
+    if media_index and asset_id in media_index:
+        return media_index[asset_id]
     for pl in data.playlists.values():
         for item in pl.get("contents") or []:
             asset = item.get("asset") or {}
@@ -56,7 +58,7 @@ class AssetView(HomeAssistantView):
         if not entry or entry.domain != DOMAIN or not hasattr(entry, "runtime_data") or kind not in ("thumb", "file"):
             raise web.HTTPNotFound
         coord = entry.runtime_data
-        asset = find_asset(coord.data, asset_id)
+        asset = find_asset(coord.data, asset_id, getattr(coord, "media_index", None))
         path = (plain_thumbnail(asset) if kind == "thumb" else asset.get("path")) if asset else None
         if not path:
             raise web.HTTPNotFound

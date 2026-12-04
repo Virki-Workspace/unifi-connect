@@ -37,7 +37,7 @@ Display Cast Pro screens. Each item is marked:
 | `folders` | `GET`, `POST {name, parent}`, `PATCH /{id} {name}`, `POST /{id} {media, playlists, layouts, folders}` (move into), `POST /delete {folderIds}` | GET, POST, move verified |
 | `assets/media` | `GET`: media with `state`, `thumbnails[]`, `path` | verified |
 | `assets` | upload with TUS 1.0 (see below); `PATCH /{id} {name}`; `DELETE /{id}?service=media` | verified (upload) |
-| `playlists` | `GET`, `POST {folderId, name}`, `PUT /{id} {name, bgm, contents: [{id, mute, duration, transition}]}`, `PATCH /{id} {name}`, `DELETE /{id}` | verified |
+| `playlists` | `GET`, `POST {folderId, name}`, `PUT /{id} {name, bgm, contents: [{id, mute, duration, transition}]}` (`id` is the **media** id, not the slide's own id; `transition` is a number, `-1` on every slide seen; send a number), `PATCH /{id} {name}`, `DELETE /{id}` | verified |
 | `layouts` | `GET`; `POST`/`PUT /{id}` as multipart with a `data` part holding `{page, folderId}`; `PATCH /{id} {page: {layout: name}}`; `DELETE /{id}` | GET verified, writes seen |
 | `layouts/fonts` | `GET`, `POST` multipart `file`, `DELETE /{id}` | seen |
 | `automation` | `GET`, `POST ?force=false`, `PUT /{id}?force=`, `POST /{id}` (run now), `DELETE /{id}` | verified |
@@ -140,5 +140,10 @@ only. **unverified** for weekday numbering.
 8. **`configs/info` holds secrets** (`devicePassword`, payment settings). Filter it before you log or show it.
 9. The Network application's API key does not work for Connect, and a full admin account is
    more than you need: make a local account with rights on Connect only.
-8. The API has no screenshot. The "current content" you can show is the assigned playlist or
+10. **A video slide plays as long as its clip.** Its `duration` equals the clip length (`asset.metadata.duration`),
+   give or take a second. `PUT playlists` replaces every slide: read the playlist, change it, send it all back.
+11. **Schedules.** `dayOfWeek` is a comma list with 0 = Sunday (the web app hands it to its calendar as
+    `daysOfWeek`). With `notBefore`/`notAfter` the days repeat between those dates; `repeatFor: 1` is a one-off on the
+    `notBefore` day. **`bgm`** reads as a media object but is sent back as its media id, as the web app does.
+12. The API has no screenshot. The "current content" you can show is the assigned playlist or
    layout and the first slide, not what the screen really displays.

@@ -14,7 +14,10 @@ Home Assistant.
 
 - **Home Assistant:** por pantalla, en línea o no, pantalla encendida o apagada, elegir una lista de reproducción o un
   diseño, qué se muestra ahora (nombre e imagen), volumen, reiniciar, localizar, recargar la web; acciones para cualquier
-  otra acción de la pantalla y para iniciar una automatización de Connect. Un panel de ejemplo con un mosaico por pantalla.
+  otra acción de la pantalla y para iniciar una automatización de Connect. **Editar desde Home Assistant:** duración,
+  orden y sonido de las diapositivas, añadir y quitar diapositivas, crear y copiar listas, subir y gestionar medios,
+  carpetas y automatizaciones (hora, días, contenido), con una tarjeta de edición para el panel. Un panel de ejemplo
+  con un mosaico por pantalla.
 - **Servidor MCP:** leerlo todo; cambiar pantallas, grupos, carpetas, medios, listas, diseños, fuentes y
   automatizaciones, siempre con una vista previa y solo tras una confirmación explícita.
 - **Nuestra investigación:** cómo encontramos la API, todos los endpoints, todas las acciones con sus argumentos, lo

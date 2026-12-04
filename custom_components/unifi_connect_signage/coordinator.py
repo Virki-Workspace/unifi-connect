@@ -80,6 +80,7 @@ class ConnectCoordinator(DataUpdateCoordinator[ConnectData]):
         super().__init__(hass, _LOGGER, config_entry=entry, name=DOMAIN, update_interval=timedelta(seconds=interval))
         self.client = client
         self._content_at = None
+        self.media_index: dict[str, dict] = {}  # media items seen in the library, so their pictures open too
         self._looked_up: set[str] = set()  # content ids we already re-read once for; a deleted playlist must not cause a full read every round
 
     async def _async_update_data(self) -> ConnectData:
@@ -121,6 +122,11 @@ class ConnectCoordinator(DataUpdateCoordinator[ConnectData]):
         """Connect runs schedules in the console's time zone (configs/info), not Home Assistant's."""
         name = (self.data.info if self.data else {}).get("timezone")
         return (dt_util.get_time_zone(name) if name else None) or dt_util.get_default_time_zone()
+
+    def remember_media(self, items) -> None:
+        for m in items:
+            if isinstance(m, dict) and m.get("id"):
+                self.media_index[m["id"]] = m
 
     def refresh_content_soon(self) -> None:
         """Make the next update also re-read playlists and layouts."""

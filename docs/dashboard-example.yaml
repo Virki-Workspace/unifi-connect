@@ -65,3 +65,9 @@ views:
           - type: tile
             entity: sensor.lobby_groups
             name: Groups
+  # Editing: slides, automations and media (the integration loads this card itself).
+  - title: Edit
+    path: edit
+    type: panel
+    cards:
+      - type: custom:unifi-connect-editor-card

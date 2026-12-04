@@ -295,6 +295,351 @@
     "get_overview": {
       "name": "Overzicht opvragen",
       "description": "Alleen lezen. Elk scherm met online-status, wat het nu toont, de groepen en de volgende geplande wissel; en elke groep met zijn schermen."
+    },
+    "edit_slide": {
+      "name": "Dia aanpassen",
+      "description": "Eén dia van een afspeellijst aanpassen: hoe lang hij te zien is, het geluid of de plaats. De rest van de afspeellijst blijft zoals hij is.",
+      "fields": {
+        "playlist": {
+          "name": "Afspeellijst",
+          "description": "Naam of id van de afspeellijst."
+        },
+        "position": {
+          "name": "Positie",
+          "description": "Welke dia, geteld vanaf 1."
+        },
+        "duration": {
+          "name": "Duur",
+          "description": "Seconden dat de dia te zien is. Een video speelt altijd zo lang als de clip."
+        },
+        "mute": {
+          "name": "Geluid uit",
+          "description": "Een videodia zonder geluid afspelen."
+        },
+        "move_to": {
+          "name": "Verplaatsen naar",
+          "description": "Nieuwe positie voor de dia."
+        }
+      }
+    },
+    "remove_slide": {
+      "name": "Dia verwijderen",
+      "description": "Eén dia uit een afspeellijst halen. De afbeelding of video blijft in de mediabibliotheek.",
+      "fields": {
+        "playlist": {
+          "name": "Afspeellijst",
+          "description": "Naam of id van de afspeellijst."
+        },
+        "position": {
+          "name": "Positie",
+          "description": "Welke dia, geteld vanaf 1."
+        }
+      }
+    },
+    "add_slide": {
+      "name": "Dia toevoegen",
+      "description": "Een afbeelding of video uit de mediabibliotheek aan een afspeellijst toevoegen.",
+      "fields": {
+        "playlist": {
+          "name": "Afspeellijst",
+          "description": "Naam of id van de afspeellijst."
+        },
+        "media": {
+          "name": "Media",
+          "description": "Naam of id van een afbeelding of video in de mediabibliotheek van Connect."
+        },
+        "position": {
+          "name": "Positie",
+          "description": "Waar hij komt, geteld vanaf 1 (standaard: achteraan)."
+        },
+        "duration": {
+          "name": "Duur",
+          "description": "Seconden dat de dia te zien is. Een video speelt altijd zo lang als de clip."
+        },
+        "mute": {
+          "name": "Geluid uit",
+          "description": "Een videodia zonder geluid afspelen."
+        }
+      }
+    },
+    "set_slides": {
+      "name": "Dia's instellen",
+      "description": "Alle dia's van een afspeellijst in één keer vervangen, in de gegeven volgorde. De bewerkkaart gebruikt dit.",
+      "fields": {
+        "playlist": {
+          "name": "Afspeellijst",
+          "description": "Naam of id van de afspeellijst."
+        },
+        "slides": {
+          "name": "Dia's",
+          "description": "Lijst van dia's, elk met media en eventueel duration en mute."
+        },
+        "name": {
+          "name": "Nieuwe naam",
+          "description": "Optioneel een nieuwe naam voor de afspeellijst."
+        }
+      }
+    },
+    "edit_playlist": {
+      "name": "Afspeellijst aanpassen",
+      "description": "Een afspeellijst hernoemen, alle afbeeldingen dezelfde duur geven, of de achtergrondmuziek instellen.",
+      "fields": {
+        "playlist": {
+          "name": "Afspeellijst",
+          "description": "Naam of id van de afspeellijst."
+        },
+        "name": {
+          "name": "Nieuwe naam",
+          "description": "Nieuwe naam voor de afspeellijst."
+        },
+        "image_duration": {
+          "name": "Duur van elke afbeelding",
+          "description": "Seconden voor elke afbeelding. Videodia's houden de lengte van hun clip."
+        },
+        "background_music": {
+          "name": "Achtergrondmuziek",
+          "description": "Een geluidsbestand uit de mediabibliotheek (mp3, m4a, wav) dat onder de dia's speelt, of none om het weg te halen."
+        }
+      }
+    },
+    "create_playlist": {
+      "name": "Afspeellijst maken",
+      "description": "Een nieuwe afspeellijst maken, eventueel met dia's uit de mediabibliotheek.",
+      "fields": {
+        "name": {
+          "name": "Naam",
+          "description": "Naam van de nieuwe afspeellijst."
+        },
+        "folder": {
+          "name": "Map",
+          "description": "Naam of id van een map in Connect (standaard: de bovenste map)."
+        },
+        "media": {
+          "name": "Media",
+          "description": "Afbeeldingen of video's die erin komen, in deze volgorde."
+        },
+        "duration": {
+          "name": "Duur",
+          "description": "Seconden dat de dia te zien is. Een video speelt altijd zo lang als de clip."
+        }
+      }
+    },
+    "duplicate_playlist": {
+      "name": "Afspeellijst kopiëren",
+      "description": "Een afspeellijst met al zijn dia's kopiëren onder een nieuwe naam, in dezelfde map.",
+      "fields": {
+        "playlist": {
+          "name": "Afspeellijst",
+          "description": "Naam of id van de afspeellijst."
+        },
+        "name": {
+          "name": "Nieuwe naam",
+          "description": "Naam van de kopie."
+        }
+      }
+    },
+    "delete_playlist": {
+      "name": "Afspeellijst verwijderen",
+      "description": "Een afspeellijst verwijderen. Dat wordt geweigerd zolang een scherm hem toont of een automatisering ernaar overschakelt.",
+      "fields": {
+        "playlist": {
+          "name": "Afspeellijst",
+          "description": "Naam of id van de afspeellijst."
+        }
+      }
+    },
+    "upload_media": {
+      "name": "Media uploaden",
+      "description": "Een afbeelding of video vanuit Home Assistant naar de mediabibliotheek van Connect uploaden, eventueel meteen in een afspeellijst. Wacht tot Connect het bestand heeft gecontroleerd.",
+      "fields": {
+        "file": {
+          "name": "Bestand",
+          "description": "Pad van het bestand in een map die Home Assistant mag lezen, zoals /media, of een lokale media-source-id."
+        },
+        "name": {
+          "name": "Naam",
+          "description": "Naam in Connect (standaard: de bestandsnaam)."
+        },
+        "folder": {
+          "name": "Map",
+          "description": "Naam of id van een map in Connect (standaard: de bovenste map)."
+        },
+        "playlist": {
+          "name": "Toevoegen aan afspeellijst",
+          "description": "Optioneel: achteraan in deze afspeellijst zetten."
+        },
+        "duration": {
+          "name": "Duur",
+          "description": "Seconden dat de dia te zien is. Een video speelt altijd zo lang als de clip."
+        }
+      }
+    },
+    "rename_media": {
+      "name": "Media hernoemen",
+      "description": "Een afbeelding of video in de mediabibliotheek een nieuwe naam geven.",
+      "fields": {
+        "media": {
+          "name": "Media",
+          "description": "Naam of id van een afbeelding of video in de mediabibliotheek van Connect."
+        },
+        "name": {
+          "name": "Nieuwe naam",
+          "description": "Nieuwe naam."
+        }
+      }
+    },
+    "delete_media": {
+      "name": "Media verwijderen",
+      "description": "Een afbeelding of video uit de mediabibliotheek verwijderen. Dat wordt geweigerd zolang het een dia in een afspeellijst is.",
+      "fields": {
+        "media": {
+          "name": "Media",
+          "description": "Naam of id van een afbeelding of video in de mediabibliotheek van Connect."
+        }
+      }
+    },
+    "move_to_folder": {
+      "name": "Naar map verplaatsen",
+      "description": "Media of afspeellijsten naar een map in Connect verplaatsen.",
+      "fields": {
+        "folder": {
+          "name": "Map",
+          "description": "Naam of id van de map; / voor de bovenste map."
+        },
+        "media": {
+          "name": "Media",
+          "description": "Afbeeldingen of video's om te verplaatsen."
+        },
+        "playlists": {
+          "name": "Afspeellijsten",
+          "description": "Afspeellijsten om te verplaatsen."
+        }
+      }
+    },
+    "create_folder": {
+      "name": "Map maken",
+      "description": "Een map maken in Connect.",
+      "fields": {
+        "name": {
+          "name": "Naam",
+          "description": "Naam van de nieuwe map."
+        },
+        "parent": {
+          "name": "In map",
+          "description": "Map waarin hij komt (standaard: de bovenste map)."
+        }
+      }
+    },
+    "rename_folder": {
+      "name": "Map hernoemen",
+      "description": "Een map in Connect een nieuwe naam geven.",
+      "fields": {
+        "folder": {
+          "name": "Map",
+          "description": "Naam of id van de map."
+        },
+        "name": {
+          "name": "Nieuwe naam",
+          "description": "Nieuwe naam."
+        }
+      }
+    },
+    "delete_folder": {
+      "name": "Map verwijderen",
+      "description": "Een lege map in Connect verwijderen. Dat wordt geweigerd als er iets in zit.",
+      "fields": {
+        "folder": {
+          "name": "Map",
+          "description": "Naam of id van de map."
+        }
+      }
+    },
+    "edit_automation": {
+      "name": "Automatisering aanpassen",
+      "description": "Een automatisering in Connect aanpassen: naam, aan of uit, tijd, datum of dagen, wat hij toont en op welke schermen. Alleen wat je opgeeft verandert.",
+      "fields": {
+        "automation": {
+          "name": "Automatisering",
+          "description": "Naam of id van de automatisering."
+        },
+        "name": {
+          "name": "Nieuwe naam",
+          "description": "Nieuwe naam."
+        },
+        "enabled": {
+          "name": "Aan",
+          "description": "De automatisering aan- of uitzetten."
+        },
+        "time": {
+          "name": "Tijd",
+          "description": "Tijdstip waarop hij draait (tijdzone van de console)."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Eenmalig draaien, op deze dag."
+        },
+        "days": {
+          "name": "Dagen",
+          "description": "Elke week op deze dagen draaien."
+        },
+        "schedule": {
+          "name": "Planning",
+          "description": "Welke van zijn planningen je aanpast als hij er meer heeft (standaard: de eerste)."
+        },
+        "content": {
+          "name": "Inhoud",
+          "description": "Afspeellijst of layout om te tonen, zoals in de lijst Inhoud."
+        },
+        "screen_off": {
+          "name": "Scherm uit",
+          "description": "De schermen uitzetten in plaats van inhoud tonen."
+        },
+        "device_id": {
+          "name": "Schermen",
+          "description": "De schermen die hij schakelt (vervangt de huidige lijst)."
+        },
+        "group": {
+          "name": "Groep",
+          "description": "Of alle schermen van deze groep in Connect."
+        }
+      }
+    },
+    "delete_automation": {
+      "name": "Automatisering verwijderen",
+      "description": "Een automatisering in Connect verwijderen.",
+      "fields": {
+        "automation": {
+          "name": "Automatisering",
+          "description": "Naam of id van de automatisering."
+        }
+      }
+    },
+    "get_library": {
+      "name": "Bibliotheek ophalen",
+      "description": "Alleen lezen: afspeellijsten met hun dia's, media, mappen en automatiseringen, voor de bewerkkaart, scripts en AI-assistenten.",
+      "fields": {
+        "media": {
+          "name": "Media",
+          "description": "Ook de mediabibliotheek."
+        },
+        "all_playlists": {
+          "name": "Alle afspeellijsten",
+          "description": "Ook de naamloze afspeellijsten die Connect zelf maakt."
+        }
+      }
+    }
+  },
+  "selector": {
+    "weekday": {
+      "options": {
+        "mon": "maandag",
+        "tue": "dinsdag",
+        "wed": "woensdag",
+        "thu": "donderdag",
+        "fri": "vrijdag",
+        "sat": "zaterdag",
+        "sun": "zondag"
+      }
     }
   }
 }

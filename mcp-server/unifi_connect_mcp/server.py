@@ -48,7 +48,7 @@ from unifi_connect_client import (
     supported_actions,
 )
 
-__version__ = "0.3.1"
+__version__ = "0.4.0"
 
 CONFIRM_TTL = 900
 MAX_FILE = 300 * 1024 * 1024
@@ -468,11 +468,13 @@ async def connect_playlist(op: str, playlist_id: str | None = None, name: str | 
         cur = next((p for p in rows(await c.get("/playlists")) if p.get("id") == playlist_id), None)
         if not cur:
             raise ToolError("no playlist with that id")
-        src = slides if slides is not None else [{"id": (x.get("asset") or {}).get("id") or x.get("id"), **x}
+        src = slides if slides is not None else [{**x, "id": (x.get("asset") or {}).get("id") or x.get("id")}
                                                   for x in cur.get("contents") or []]
         contents = [{"id": clean_id(x.get("id"), "slide id"), "mute": bool(x.get("mute", True)),
-                     "duration": int(x.get("duration", 10)), "transition": x.get("transition", "none")} for x in src]
-        body = {"name": name or cur.get("name"), "bgm": bgm if bgm is not None else cur.get("bgm"), "contents": contents}
+                     "duration": int(x.get("duration", 10)), "transition": x["transition"] if isinstance(x.get("transition"), int) else -1} for x in src]
+        music = bgm if bgm is not None else cur.get("bgm")
+        music = music.get("id") if isinstance(music, dict) else music  # Connect wants the media id, as its app sends
+        body = {"name": name or cur.get("name"), "bgm": music or None, "contents": contents}
         fn = lambda: c.change("PUT", f"/playlists/{playlist_id}", body)
     elif op == "rename":
         clean_id(playlist_id)
