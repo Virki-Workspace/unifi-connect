@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "UniFi Connect console",
+        "description": "Use a local UniFi OS account that only has rights on Connect. This integration is unofficial and not affiliated with Ubiquiti.",
+        "data": {"host": "Console address", "username": "Username", "password": "Password", "verify_ssl": "Check the console certificate"}
+      },
+      "reauth_confirm": {
+        "title": "Log in again",
+        "data": {"username": "Username", "password": "Password"}
+      }
+    },
+    "error": {"cannot_connect": "Cannot reach Connect on this console", "invalid_auth": "The console refused this account"},
+    "abort": {"already_configured": "This console is already set up", "reauth_successful": "Logged in again"}
+  },
+  "options": {
+    "step": {"init": {"data": {"scan_interval": "Read the screens every (seconds)"}}}
+  },
+  "entity": {
+    "binary_sensor": {"online": {"name": "Online"}},
+    "button": {"reboot": {"name": "Restart"}, "refresh_website": {"name": "Reload website"}},
+    "image": {"content_image": {"name": "Content image"}},
+    "number": {"volume": {"name": "Volume"}, "brightness": {"name": "Brightness"}},
+    "select": {"content": {"name": "Content"}, "mode": {"name": "Mode"}},
+    "sensor": {
+      "current_content": {"name": "Current content"},
+      "ip_address": {"name": "IP address"},
+      "firmware": {"name": "Firmware"},
+      "last_boot": {"name": "Last boot"}
+    },
+    "switch": {"display": {"name": "Display"}, "auto_reload": {"name": "Auto reload"}, "locate": {"name": "Locate"}}
+  },
+  "services": {
+    "device_action": {
+      "name": "Screen action",
+      "description": "Run any action a screen supports, with raw arguments (for example rotate or screen fit).",
+      "fields": {
+        "device_id": {"name": "Screens", "description": "One or more Connect screens."},
+        "action": {"name": "Action", "description": "Action name as the screen reports it."},
+        "args": {"name": "Arguments", "description": "Arguments for the action, as an object."}
+      }
+    },
+    "run_automation": {
+      "name": "Run Connect automation",
+      "description": "Start a UniFi Connect automation now. Screens that are offline miss it.",
+      "fields": {"automation": {"name": "Automation", "description": "Id or exact name of the automation."}}
+    }
+  }
+}

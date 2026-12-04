@@ -1,0 +1,81 @@
+"""Polling of UniFi Connect: screens every scan interval, playlists and layouts less often."""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from datetime import timedelta
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
+
+from .client import ConnectAuthError, ConnectClient, ConnectError, content_of
+from .const import CONTENT_REFRESH, DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
+
+
+@dataclass
+class ConnectData:
+    devices: dict[str, dict] = field(default_factory=dict)
+    playlists: dict[str, dict] = field(default_factory=dict)
+    layouts: dict[str, dict] = field(default_factory=dict)
+    automations: dict[str, dict] = field(default_factory=dict)
+    info: dict[str, Any] = field(default_factory=dict)
+
+
+def layout_name(layout: dict) -> str:
+    page = ((layout.get("metadata") or layout).get("page")) or {}
+    return page.get("layout") or layout.get("name") or layout.get("id", "")
+
+
+class ConnectCoordinator(DataUpdateCoordinator[ConnectData]):
+    """One coordinator per console."""
+
+    config_entry: ConfigEntry
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, client: ConnectClient, interval: int) -> None:
+        super().__init__(hass, _LOGGER, config_entry=entry, name=DOMAIN, update_interval=timedelta(seconds=interval))
+        self.client = client
+        self._content_at = None
+        self._looked_up: set[str] = set()  # content ids we already re-read once for; a deleted playlist must not cause a full read every round
+
+    async def _async_update_data(self) -> ConnectData:
+        old = self.data or ConnectData()
+        try:
+            devices = {d["id"]: d for d in await self.client.devices() if d.get("id")}
+            now = dt_util.utcnow()
+            if self._content_at is None or now - self._content_at > CONTENT_REFRESH or self._unknown_content(devices, old):
+                playlists = {p["id"]: p for p in await self.client.playlists() if p.get("id")}
+                layouts = {x["id"]: x for x in await self.client.layouts() if x.get("id")}
+                automations = {a["id"]: a for a in await self.client.automations() if a.get("id")}
+                info = await self.client.info()
+                self._content_at = now
+            else:
+                playlists, layouts, automations, info = old.playlists, old.layouts, old.automations, old.info
+        except ConnectAuthError as err:
+            raise ConfigEntryAuthFailed("the console refused the Connect account") from err
+        except ConnectError as err:
+            raise UpdateFailed(str(err)) from err
+        return ConnectData(devices=devices, playlists=playlists, layouts=layouts, automations=automations, info=info)
+
+    def _unknown_content(self, devices: dict[str, dict], old: ConnectData) -> bool:
+        """A screen shows a playlist or layout we have not read yet (made or renamed elsewhere): read them now.
+
+        This keeps the Content select in step with Connect, so its state never points at a stale list.
+        """
+        for d in devices.values():
+            kind, cid = content_of(d)
+            missing = (kind == "playlist" and cid not in old.playlists) or (kind == "layout" and cid not in old.layouts)
+            if missing and cid not in self._looked_up:
+                self._looked_up.add(cid)
+                return True
+        return False
+
+    def refresh_content_soon(self) -> None:
+        """Make the next update also re-read playlists and layouts."""
+        self._content_at = None

@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unifi-connect-mcp"
+version = "0.1.0"
+description = "Unofficial MCP server and async client for UniFi Connect digital signage. Not affiliated with Ubiquiti."
+readme = "mcp-server/README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Virki" }]
+dependencies = ["aiohttp>=3.9", "mcp>=2,<3", "uvicorn>=0.30"]
+keywords = ["unifi", "unifi-connect", "digital-signage", "mcp", "unofficial"]
+
+[project.urls]
+Source = "https://github.com/Virki-Workspace/unifi-connect"
+
+[project.scripts]
+unifi-connect-mcp = "unifi_connect_mcp.server:main"
+
+[tool.setuptools]
+packages = ["unifi_connect_client", "unifi_connect_mcp"]
+
+[tool.setuptools.package-dir]
+unifi_connect_client = "custom_components/unifi_connect_signage/client"
+unifi_connect_mcp = "mcp-server/unifi_connect_mcp"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]

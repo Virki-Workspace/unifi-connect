@@ -1,0 +1,24 @@
+device_action:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: unifi_connect_signage
+          multiple: true
+    action:
+      required: true
+      example: volume
+      selector:
+        text:
+    args:
+      example: '{"value": 20}'
+      selector:
+        object:
+run_automation:
+  fields:
+    automation:
+      required: true
+      example: "Morning playlists"
+      selector:
+        text:

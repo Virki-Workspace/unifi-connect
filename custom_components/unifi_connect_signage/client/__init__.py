@@ -1,0 +1,405 @@
+"""Async client for the UniFi Connect API on a UniFi OS console.
+
+Unofficial. Not affiliated with or endorsed by Ubiquiti Inc. The Connect API is
+not documented or supported by Ubiquiti and can change with any Connect update.
+See docs/API.md in this repository for what is known and what has been verified.
+
+This package has no Home Assistant imports, so the Home Assistant integration
+and the MCP server share it. It needs only aiohttp.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import hashlib
+import json
+import logging
+import secrets
+import time
+from pathlib import PurePosixPath
+from typing import Any
+from urllib.parse import quote, urlparse
+
+import aiohttp
+
+__all__ = [
+    "ConnectClient",
+    "ConnectError",
+    "ConnectAuthError",
+    "ConnectRefused",
+    "ConnectUnknownOutcome",
+    "rows",
+    "supported_actions",
+    "content_of",
+]
+__version__ = "0.1.0"
+
+_LOGGER = logging.getLogger(__name__)
+
+API = "/proxy/connect/api/v2"
+LOGIN = "/api/auth/login"
+SESSION_MAX_AGE = 3000  # seconds; log in again before the UniFi OS session runs out
+
+MIME = {
+    ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".gif": "image/gif",
+    ".bmp": "image/bmp", ".mp4": "video/mp4", ".mp3": "audio/mpeg", ".m4a": "audio/mp4",
+    ".wav": "audio/wav", ".ttf": "font/ttf", ".otf": "font/otf", ".woff": "font/woff",
+    ".woff2": "font/woff2",
+}
+FONT_SUFFIXES = (".ttf", ".otf", ".woff", ".woff2")
+
+
+class ConnectError(Exception):
+    """Something went wrong talking to UniFi Connect."""
+
+
+class ConnectAuthError(ConnectError):
+    """The console refused the login (wrong account, or no rights on Connect)."""
+
+
+class ConnectRefused(ConnectError):
+    """Connect answered 4xx: the request was refused and nothing changed."""
+
+    def __init__(self, status: int, detail: Any) -> None:
+        super().__init__(f"Connect refused this ({status}): {str(detail)[:400]}")
+        self.status, self.detail = status, detail
+
+
+class ConnectUnknownOutcome(ConnectError):
+    """Connect answered 5xx or timed out during a change: read the state before trying again."""
+
+
+def rows(data: Any) -> list:
+    """Return the list inside a Connect answer ({data: [...]}, {items: [...]} or a bare list)."""
+    if isinstance(data, dict):
+        for key in ("data", "items", "result"):
+            if isinstance(data.get(key), list):
+                return data[key]
+        if isinstance(data.get("data"), dict):
+            return [data["data"]]
+    if isinstance(data, list):
+        return data
+    return [data] if data else []
+
+
+def supported_actions(device: dict) -> dict[str, dict]:
+    """Map action name -> action object ({id, name, ...}) for one device.
+
+    The device's own ``type.supportedActions`` comes first: on the consoles we
+    tested, those ids are the ones Connect accepts. ``type.category.supportedActions``
+    only fills in names that are missing there. Nothing is hard-coded, so a
+    firmware update that changes the ids keeps working.
+    """
+    out: dict[str, dict] = {}
+    typ = device.get("type") or {}
+    category = typ.get("category") or {}
+    for source in (category.get("supportedActions") or [], typ.get("supportedActions") or []):
+        for action in source:
+            if isinstance(action, dict) and action.get("name"):
+                out[action["name"]] = action  # the type-level list is read last and wins
+    return out
+
+
+def content_of(device: dict) -> tuple[str | None, str | None]:
+    """Return (kind, id) of what a screen is set to show: ('playlist', id), ('layout', id) or (None, None)."""
+    shadow = device.get("shadow") or {}
+    sub = shadow.get("subMode")
+    if sub == "layout" and shadow.get("layoutId"):
+        return "layout", shadow["layoutId"]
+    if shadow.get("playlistId") and sub in (None, "", "playlist"):
+        return "playlist", shadow["playlistId"]
+    if shadow.get("layoutId"):
+        return "layout", shadow["layoutId"]
+    return None, None
+
+
+class ConnectClient:
+    """One UniFi OS console with the Connect application.
+
+    Log in with a local UniFi OS account that has rights on Connect only.
+    ``verify_ssl`` is off by default because consoles ship a self-signed certificate.
+    """
+
+    def __init__(
+        self,
+        host: str,
+        username: str,
+        password: str,
+        *,
+        session: aiohttp.ClientSession | None = None,
+        verify_ssl: bool = False,
+        timeout: float = 30,
+    ) -> None:
+        host = host.strip().rstrip("/")
+        if "://" in host:
+            host = urlparse(host).netloc
+        self.host = host
+        self._username, self._password = username, password
+        self._own_session = session is None
+        self._session = session
+        self._ssl: bool | None = None if verify_ssl else False
+        self._timeout = aiohttp.ClientTimeout(total=timeout)
+        self._csrf: str | None = None
+        self._login_at = 0.0
+        self._lock = asyncio.Lock()
+
+    # ---------- session ----------
+    async def __aenter__(self) -> "ConnectClient":
+        return self
+
+    async def __aexit__(self, *exc: Any) -> None:
+        await self.close()
+
+    async def close(self) -> None:
+        if self._own_session and self._session is not None:
+            await self._session.close()
+            self._session = None
+
+    def _http(self) -> aiohttp.ClientSession:
+        if self._session is None:
+            # unsafe=True: the console is usually reached by IP address, and cookies must still be kept
+            self._session = aiohttp.ClientSession(cookie_jar=aiohttp.CookieJar(unsafe=True))
+        return self._session
+
+    @property
+    def base_url(self) -> str:
+        return f"https://{self.host}"
+
+    def device_page(self, device_id: str) -> str:
+        """The page of one device in the Connect web app on this console."""
+        return f"{self.base_url}/connect/devices/all/{device_id}"
+
+    async def login(self) -> None:
+        body = {"username": self._username, "password": self._password, "token": "", "rememberMe": False}
+        try:
+            async with self._http().post(
+                self.base_url + LOGIN, json=body, ssl=self._ssl, timeout=self._timeout,
+                headers={"Accept": "application/json"},
+            ) as resp:
+                if resp.status in (401, 403):
+                    raise ConnectAuthError("the console refused this account")
+                if resp.status >= 400:
+                    raise ConnectError(f"login answered {resp.status}")
+                self._csrf = resp.headers.get("X-Updated-Csrf-Token") or resp.headers.get("X-Csrf-Token")
+                self._login_at = time.monotonic()
+        except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+            raise ConnectError(f"cannot reach the console: {type(err).__name__}") from err
+
+    async def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        json_body: Any = None,
+        data: bytes | None = None,
+        headers: dict[str, str] | None = None,
+        timeout: float | None = None,
+        _again: bool = True,
+    ) -> tuple[int, Any, dict[str, str]]:
+        """Call ``path`` below /proxy/connect/api/v2. Returns (status, parsed body, headers); never raises on 4xx/5xx."""
+        async with self._lock:
+            if not self._csrf or time.monotonic() - self._login_at > SESSION_MAX_AGE:
+                await self.login()
+        h = {"Accept": "application/json", "X-Csrf-Token": self._csrf or "", **(headers or {})}
+        to = aiohttp.ClientTimeout(total=timeout) if timeout else self._timeout
+        try:
+            async with self._http().request(
+                method, self.base_url + API + path, json=json_body, data=data, headers=h, ssl=self._ssl, timeout=to,
+            ) as resp:
+                new = resp.headers.get("X-Updated-Csrf-Token")
+                if new:
+                    self._csrf = new
+                raw = await resp.read()
+                if resp.status == 401 and _again:
+                    self._csrf = None
+                    return await self.request(method, path, json_body=json_body, data=data, headers=headers,
+                                              timeout=timeout, _again=False)
+                ctype = resp.headers.get("Content-Type", "")
+                if raw and "json" in ctype:
+                    try:
+                        body: Any = json.loads(raw)
+                    except ValueError:
+                        body = {"text": raw[:600].decode(errors="replace")}
+                elif raw and resp.status >= 400:
+                    body = {"text": raw[:600].decode(errors="replace")}
+                elif raw:
+                    body = {"bytes": len(raw)}
+                else:
+                    body = None
+                return resp.status, body, dict(resp.headers)
+        except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+            if method == "GET":
+                raise ConnectError(f"{method} {path}: {type(err).__name__}") from err
+            raise ConnectUnknownOutcome(
+                f"{method} {path}: {type(err).__name__}. The outcome is unknown: read the current state before trying again."
+            ) from err
+
+    async def get(self, path: str) -> Any:
+        status, body, _ = await self.request("GET", path)
+        if status >= 400:
+            raise ConnectRefused(status, body)
+        return body
+
+    async def change(self, method: str, path: str, json_body: Any = None, *, data: bytes | None = None,
+                     headers: dict[str, str] | None = None, timeout: float | None = None) -> Any:
+        status, body, _ = await self.request(method, path, json_body=json_body, data=data, headers=headers, timeout=timeout)
+        if status >= 500:
+            raise ConnectUnknownOutcome(f"Connect answered {status} during a change; read the state before trying again: {str(body)[:300]}")
+        if status >= 400:
+            raise ConnectRefused(status, body)
+        return body
+
+    async def download(self, path: str) -> tuple[bytes, str]:
+        """Fetch a file (for example a thumbnail). ``path`` may start with /api/v2 as Connect gives it."""
+        if path.startswith("/api/v2"):
+            path = path[len("/api/v2"):]
+        async with self._lock:
+            if not self._csrf or time.monotonic() - self._login_at > SESSION_MAX_AGE:
+                await self.login()
+        async with self._http().get(self.base_url + API + path, ssl=self._ssl, timeout=self._timeout,
+                                    headers={"X-Csrf-Token": self._csrf or ""}) as resp:
+            if resp.status >= 400:
+                raise ConnectRefused(resp.status, "download")
+            return await resp.read(), resp.headers.get("Content-Type", "application/octet-stream")
+
+    # ---------- reading ----------
+    async def info(self) -> dict:
+        d = await self.get("/configs/info")
+        return d.get("data", d) if isinstance(d, dict) else {}
+
+    async def devices(self) -> list[dict]:
+        return rows(await self.get("/devices?shadow=true"))
+
+    async def groups(self) -> list[dict]:
+        return rows(await self.get("/groups"))
+
+    async def folders(self) -> list[dict]:
+        return rows(await self.get("/folders"))
+
+    async def media(self) -> list[dict]:
+        return rows(await self.get("/assets/media"))
+
+    async def playlists(self) -> list[dict]:
+        return rows(await self.get("/playlists"))
+
+    async def layouts(self) -> list[dict]:
+        return rows(await self.get("/layouts"))
+
+    async def fonts(self) -> list[dict]:
+        return rows(await self.get("/layouts/fonts"))
+
+    async def automations(self) -> list[dict]:
+        return rows(await self.get("/automation"))
+
+    async def root_folder_id(self) -> str | None:
+        """The top folder (type ROOT, name '/'). New playlists and folders need a folder id."""
+        return next((f.get("id") for f in await self.folders() if f.get("type") == "ROOT"), None)
+
+    # ---------- screens ----------
+    async def device_action(self, device: dict, action: str, args: dict | None = None) -> Any:
+        """Run a named action on one screen, with the id Connect advertises for that screen."""
+        act = supported_actions(device).get(action)
+        if not act:
+            raise ConnectError(f"{device.get('name') or device.get('id')} does not support '{action}'")
+        body = {"id": act.get("id"), "name": action}
+        if args:
+            body["args"] = args
+        return await self.change("PATCH", f"/devices/{device['id']}/status", body)
+
+    async def group_action(self, group_id: str, sample_device: dict, action: str, args: dict | None = None) -> Any:
+        act = supported_actions(sample_device).get(action)
+        if not act:
+            raise ConnectError(f"no action '{action}' on the sample screen")
+        body = {"id": act.get("id"), "name": action}
+        if args:
+            body["args"] = args
+        return await self.change("PATCH", f"/devices/status?group={quote(group_id)}", body)
+
+    async def update_device(self, device_id: str, fields: dict) -> Any:
+        return await self.change("PUT", f"/devices/{device_id}", fields)
+
+    # ---------- content ----------
+    async def thumbnail_for(self, device: dict, playlists: list[dict] | None = None,
+                            layouts: list[dict] | None = None) -> tuple[bytes, str] | None:
+        """A picture of the content a screen is set to show (first slide of its playlist).
+
+        This is the assigned content, not a capture of the screen: the API has no screenshot.
+        """
+        kind, cid = content_of(device)
+        if kind == "playlist":
+            pl = next((p for p in (playlists if playlists is not None else await self.playlists()) if p.get("id") == cid), None)
+            for item in (pl or {}).get("contents") or []:
+                asset = item.get("asset") or {}
+                thumbs = sorted(asset.get("thumbnails") or [], key=lambda t: -(t.get("size") or 0))
+                for t in thumbs:
+                    if t.get("path"):
+                        try:
+                            return await self.download(t["path"])
+                        except ConnectError:
+                            continue
+                if asset.get("path") and (asset.get("mime") or "").startswith("image/"):
+                    return await self.download(asset["path"])
+        elif kind == "layout":
+            lay = next((x for x in (layouts if layouts is not None else await self.layouts()) if x.get("id") == cid), None)
+            thumb = (lay or {}).get("thumbnail")
+            path = thumb.get("path") if isinstance(thumb, dict) else thumb if isinstance(thumb, str) else None
+            if path:
+                return await self.download(path)
+        return None
+
+    async def upload_media(self, blob: bytes, filename: str, folder_id: str = "", *,
+                           service: str = "media", device_ids: tuple[str, ...] = ()) -> dict:
+        """Upload a file as the Connect web app does: TUS 1.0 on /assets."""
+        mime = MIME.get(PurePosixPath(filename).suffix.lower())
+        if not mime or mime.startswith("font/"):
+            raise ConnectError("file type not supported for media (jpg, png, gif, bmp, mp4, mp3, m4a, wav)")
+        digest = hashlib.md5(blob).hexdigest()  # Connect asks for an md5 digest; not used for security
+        meta = {"filename": filename, "digest": digest, "mime": mime, "service": service,
+                "deviceIds": ",".join(device_ids), "folderId": folder_id or ""}
+        md = ",".join(f"{k} {base64.b64encode(v.encode()).decode()}" if v else k for k, v in meta.items())
+        status, body, hd = await self.request("POST", "/assets", data=b"",
+                                              headers={"Tus-Resumable": "1.0.0", "Upload-Length": str(len(blob)),
+                                                       "Upload-Metadata": md})
+        if status >= 400:
+            raise ConnectRefused(status, body)
+        loc = hd.get("Location") or hd.get("location")
+        if not loc:
+            raise ConnectError("Connect gave no upload address")
+        path = urlparse(loc).path
+        path = path.split("/api/v2", 1)[-1] if "/api/v2" in path else "/assets/upload/" + path.rstrip("/").split("/")[-1]
+        offset, size = 0, int(min(5_242_880, max(524_288, len(blob) / 100)))
+        file_id = hd.get("x-file-id") or hd.get("X-File-Id")
+        while offset < len(blob):
+            chunk = blob[offset:offset + size]
+            status, body, hd = await self.request(
+                "PATCH", path, data=chunk, timeout=300,
+                headers={"Tus-Resumable": "1.0.0", "Upload-Offset": str(offset),
+                         "Content-Type": "application/offset+octet-stream"})
+            if status >= 400:
+                raise ConnectError(f"upload stopped at {offset} of {len(blob)} bytes ({status}): {str(body)[:300]}")
+            offset = int(hd.get("Upload-Offset") or hd.get("upload-offset") or offset + len(chunk))
+            file_id = hd.get("x-file-id") or hd.get("X-File-Id") or file_id
+        return {"uploaded": filename, "bytes": len(blob), "file_id": file_id,
+                "note": "Connect now checks and converts the file. Check that its state becomes READY, not PROCESSING_FAILED."}
+
+    async def upload_font(self, blob: bytes, filename: str) -> Any:
+        suffix = PurePosixPath(filename).suffix.lower()
+        if suffix not in FONT_SUFFIXES:
+            raise ConnectError("font: .ttf, .otf, .woff or .woff2")
+        b = secrets.token_hex(12)
+        body = (f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+                f"Content-Type: {MIME[suffix]}\r\n\r\n").encode() + blob + f"\r\n--{b}--\r\n".encode()
+        return await self.change("POST", "/layouts/fonts", data=body,
+                                 headers={"Content-Type": f"multipart/form-data; boundary={b}"})
+
+    @staticmethod
+    def layout_form(data: dict) -> tuple[bytes, dict[str, str]]:
+        """Layouts are saved as multipart with one 'data' part holding the JSON."""
+        b = secrets.token_hex(12)
+        body = f'--{b}\r\nContent-Disposition: form-data; name="data"\r\n\r\n{json.dumps(data)}\r\n--{b}--\r\n'.encode()
+        return body, {"Content-Type": f"multipart/form-data; boundary={b}"}
+
+    # ---------- automations ----------
+    async def run_automation(self, automation_id: str) -> Any:
+        return await self.change("POST", f"/automation/{automation_id}")

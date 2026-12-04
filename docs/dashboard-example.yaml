@@ -1,0 +1,39 @@
+# Tile overview of UniFi Connect screens (example).
+# Replace "lobby" and "entrance" with the entity ids of your screens; add one card per screen.
+title: Screens
+views:
+  - title: Screens
+    path: screens
+    type: sections
+    sections:
+      - type: grid
+        cards:
+          - type: picture-entity
+            entity: image.lobby_content_image
+            name: Lobby
+            show_state: false
+            tap_action:
+              action: more-info
+              entity: select.lobby_content
+          - type: tile
+            entity: binary_sensor.lobby_online
+            name: Lobby
+            state_content: [state]
+          - type: tile
+            entity: sensor.lobby_current_content
+            name: Now showing
+      - type: grid
+        cards:
+          - type: picture-entity
+            entity: image.entrance_content_image
+            name: Entrance
+            show_state: false
+            tap_action:
+              action: more-info
+              entity: select.entrance_content
+          - type: tile
+            entity: binary_sensor.entrance_online
+            name: Entrance
+          - type: tile
+            entity: sensor.entrance_current_content
+            name: Now showing
