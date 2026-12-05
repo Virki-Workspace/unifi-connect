@@ -2,6 +2,8 @@
 
 *English · [Nederlands](README.nl.md) · [Español](README.es.md)*
 
+[![Open in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Virki-Workspace&repository=unifi-connect&category=integration)
+
 Open-source tools for **digital signage on [UniFi Connect](https://ui.com/connect)** screens such as the
 Display Cast Pro: API notes, an async Python client, an MCP server for AI assistants, and a Home Assistant
 integration.
@@ -30,9 +32,9 @@ picture of what each screen is set to show.
 
 ## Home Assistant, short version
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Virki-Workspace&repository=unifi-connect&category=integration)
+[![Open in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Virki-Workspace&repository=unifi-connect&category=integration) [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Virki-Workspace&repository=unifi-connect&category=integration)
 
-The button adds this repository to HACS in your own Home Assistant (through my.home-assistant.io). Or by hand:
+The first button opens this repository in the Marketplace of your own Home Assistant (2026.11 and later); the second does the same in HACS on older versions. Both go through my.home-assistant.io. Or by hand:
 
 1. HACS › three dots › *Custom repositories* › add this repository as type *Integration*.
 2. Install **UniFi Connect Signage (unofficial)** and restart Home Assistant.

@@ -8,7 +8,7 @@ The integration talks to UniFi Connect on your console directly. It needs no MQT
 
 ## Install and update with HACS
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Virki-Workspace&repository=unifi-connect&category=integration)
+[![Open in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Virki-Workspace&repository=unifi-connect&category=integration) [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Virki-Workspace&repository=unifi-connect&category=integration)
 
 1. HACS › three dots › *Custom repositories*: add `https://github.com/Virki-Workspace/unifi-connect` as type *Integration*.
 2. Install **UniFi Connect Signage (unofficial)** and restart Home Assistant.

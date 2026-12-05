@@ -2,6 +2,8 @@
 
 *[English](README.md) · [Nederlands](README.nl.md) · Español*
 
+[![Open in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Virki-Workspace&repository=unifi-connect&category=integration)
+
 Herramientas de código abierto para **cartelería digital en pantallas [UniFi Connect](https://ui.com/connect)** como la
 Display Cast Pro: notas sobre la API, un cliente Python, un servidor MCP para asistentes de IA y una integración para
 Home Assistant.
@@ -26,9 +28,9 @@ Home Assistant.
 
 ## Instalar en Home Assistant
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Virki-Workspace&repository=unifi-connect&category=integration)
+[![Open in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Virki-Workspace&repository=unifi-connect&category=integration) [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Virki-Workspace&repository=unifi-connect&category=integration)
 
-El botón añade este repositorio a HACS en su propio Home Assistant (a través de my.home-assistant.io). O a mano:
+El primer botón abre este repositorio en el Marketplace de su propio Home Assistant (2026.11 y posteriores); el segundo hace lo mismo en HACS en versiones anteriores. Ambos pasan por my.home-assistant.io. O a mano:
 
 1. Abra **HACS** (o **Marketplace**) › menú **⋮** › **Custom repositories**.
 2. Pegue `https://github.com/Virki-Workspace/unifi-connect`, elija **Integration** y pulse **Add**.
