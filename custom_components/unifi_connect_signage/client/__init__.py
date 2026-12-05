@@ -60,7 +60,7 @@ __all__ = [
     "WEEKDAYS",
     "TRANSITION_NONE",
 ]
-__version__ = "0.4.4"
+__version__ = "0.4.5"
 
 _LOGGER = logging.getLogger(__name__)
 

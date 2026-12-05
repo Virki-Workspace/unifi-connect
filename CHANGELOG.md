@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.5
+
+### Changed
+- Home Assistant integration: the square icon now has the word "Connect" under the UniFi mark, so it reads as UniFi
+  Connect and not as UniFi in general.
+
 ## 0.4.4
 
 ### Changed
