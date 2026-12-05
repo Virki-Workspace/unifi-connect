@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.4
+
+### Changed
+- Home Assistant integration: the icon and logo now show UniFi Connect, so it is clear at a glance what the
+  integration is for. The icon comes from the Home Assistant brands repository; the logo puts the UniFi wordmark from
+  there next to the word "Connect", with a version for dark themes. UniFi and UniFi Connect are trademarks of
+  Ubiquiti Inc.; see DISCLAIMER.md.
+
 ## 0.4.3
 
 ### Changed

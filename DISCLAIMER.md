@@ -5,8 +5,10 @@
 supported by Ubiquiti Inc. Do not contact Ubiquiti or your reseller about this software.
 
 **Trademarks.** UniFi, UniFi Connect, UniFi OS and Display Cast are trademarks of Ubiquiti Inc. They are used here only
-to say which products this software works with (nominative use). No logos, product images or firmware of Ubiquiti are
-included or distributed with this project.
+to say which products this software works with (nominative use). The Home Assistant integration's icon and logo show
+the UniFi Connect mark for the same reason: the icon is the UniFi Connect image from the Home Assistant brands
+repository, and the logo puts the UniFi wordmark from that repository next to the word "Connect". They do not mean
+that Ubiquiti endorses this project. No product images or firmware of Ubiquiti are included or distributed.
 
 **Copyright.** All code here is written for this project and published under the MIT licence (see LICENSE). Paths,
 field names and protocol details are described only as far as needed for interoperability with equipment you own or

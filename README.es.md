@@ -9,7 +9,8 @@ Display Cast Pro: notas sobre la API, un cliente Python, un servidor MCP para as
 Home Assistant.
 
 > **No oficial.** Sin relación con Ubiquiti Inc., que no lo respalda ni le da soporte. UniFi, UniFi Connect y Display
-> Cast son marcas de Ubiquiti Inc. No incluye código ni imágenes de Ubiquiti. La API de Connect no está documentada y
+> Cast son marcas de Ubiquiti Inc. No incluye código de Ubiquiti; el icono y el logotipo de la integración muestran la
+> marca UniFi Connect solo para identificar el producto. La API de Connect no está documentada y
 > puede cambiar con cualquier actualización. Úselo bajo su propio riesgo, sin garantía. Lea **DISCLAIMER.md**.
 
 ## Qué hace

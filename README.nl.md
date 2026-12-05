@@ -8,7 +8,8 @@ Open-source tools voor **narrowcasting op [UniFi Connect](https://ui.com/connect
 API-notities, een Python-client, een MCP-server voor AI-assistenten en een Home Assistant-integratie.
 
 > **Onofficieel.** Niet gelieerd aan, goedgekeurd of ondersteund door Ubiquiti Inc. UniFi, UniFi Connect en Display Cast
-> zijn merken van Ubiquiti Inc. Er zit geen code of beeldmateriaal van Ubiquiti in. De Connect-API is niet gedocumenteerd
+> zijn merken van Ubiquiti Inc. Er zit geen code van Ubiquiti in; het icoon en logo van de integratie tonen het UniFi
+> Connect-merk alleen om het product aan te duiden. De Connect-API is niet gedocumenteerd
 > en kan bij elke update veranderen. Gebruik op eigen risico, zonder garantie. Lees **DISCLAIMER.md**.
 
 ## Wat het doet

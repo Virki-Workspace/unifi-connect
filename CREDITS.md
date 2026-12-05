@@ -19,6 +19,8 @@ Thank you. No code was copied from these projects; we read them for facts.
 
 - The UniFi Connect web app (version 3.24.27), read in the browser for the paths and bodies it sends.
 - The TUS 1.0 resumable upload protocol (tus.io), which Connect uses for media uploads.
+- The Home Assistant brands repository (github.com/home-assistant/brands), for the UniFi Connect icon and the UniFi
+  wordmark used in the integration's logo. These are trademarks of Ubiquiti Inc., shown only to identify the product.
 
 ## Built and tested by
 

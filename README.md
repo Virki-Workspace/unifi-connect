@@ -9,8 +9,9 @@ Display Cast Pro: API notes, an async Python client, an MCP server for AI assist
 integration.
 
 > **Unofficial.** Not affiliated with, endorsed by or supported by Ubiquiti Inc. UniFi, UniFi Connect and
-> Display Cast are trademarks of Ubiquiti Inc. No Ubiquiti code or assets are included. The Connect API is
-> undocumented and can change with any update. Use at your own risk; no warranty. See [DISCLAIMER.md](DISCLAIMER.md).
+> Display Cast are trademarks of Ubiquiti Inc. No Ubiquiti code is included; the integration's icon and logo show the
+> UniFi Connect mark only to identify the product. The Connect API is undocumented and can change with any update.
+> Use at your own risk; no warranty. See [DISCLAIMER.md](DISCLAIMER.md).
 
 Ubiquiti has no public API for UniFi Connect. Existing community integrations focus on controlling the
 screen itself. These tools add the signage side: playlists, layouts, media, folders, groups and automations, and a
